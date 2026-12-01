@@ -67,3 +67,21 @@ Run at normal text and at the largest setting (Larger Accessibility Sizes on, sl
 | Largest text: one deal card | NOTE: one card takes about two full screens; hard to compare deals |
 | Copy | NOTE: "Checked 2026-11-28" shows a raw date; "What happened?" wraps the "?" onto its own line |
 | Disputed card on Search | NOTE: claim line still says "Ask for the 60+ ticket at the box office." with the warning below it |
+
+## Re-run: iPhone, Dec 1 2026 (after fixes)
+
+Largest text (Larger Accessibility Sizes on, slider at max); the phone's original setting was restored afterwards.
+
+| Check | iPhone result |
+|---|---|
+| Undo after Send report | PASS: still there after 17 s; stays until you leave the screen; Undo restored "3 people" |
+| Bottom tab labels | PASS: grow (capped at 2x) and fit inside the bar |
+| Icons (check, warning, phone, radio circles) | PASS: grow with text |
+| Deal card on Today | PASS: whole card fits on one screen; savings is the largest line |
+| "Checked Nov 28." date | PASS |
+| "What happened?" heading | PASS: no lone "?" |
+| Disputed cinema card in Search | PASS: "Ask before you pay." with "Recent problems at this store" |
+| Call button with phone number | PASS after fix: number stays on one line, button stays on screen (found and fixed during the re-run) |
+| "Near 20854" line | PASS after fix: wraps instead of running off screen (found and fixed during the re-run) |
+
+Still PENDING: Android, and the uncoached first-time-shopper checks.
