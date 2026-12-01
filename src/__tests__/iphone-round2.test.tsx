@@ -61,3 +61,13 @@ describe('iPhone round 2 fixes', () => {
     expect(within(card).getByText('Ask before you pay.')).toBeTruthy();
   });
 });
+
+describe('iPhone round 2 re-run', () => {
+  it('buttons never grow wider than their row', async () => {
+    const { Button } = require('../components/ui');
+    await render(<Button label="Call (301) 555-0101" onPress={() => {}} />);
+    const btn = screen.getByRole('button', { name: 'Call (301) 555-0101' });
+    const style = Object.assign({}, ...[btn.props.style].flat(Infinity as 1).filter(Boolean));
+    expect(style.maxWidth).toBe('100%');
+  });
+});

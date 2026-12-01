@@ -55,7 +55,7 @@ export const s = StyleSheet.create({
   section: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 },
   sectionText: { fontFamily: fonts.serif, fontSize: 21, color: colors.navy, flexShrink: 1 },
   rule: { flex: 1, minWidth: 24, height: 1, backgroundColor: colors.brass, opacity: 0.55 },
-  btn: { minHeight: 52, borderRadius: 26, paddingHorizontal: 18, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, flexGrow: 1 },
+  btn: { maxWidth: '100%', minHeight: 52, borderRadius: 26, paddingHorizontal: 18, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, flexGrow: 1 },
   btnPrimary: { backgroundColor: colors.green },
   btnSecondary: { backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.navy },
   btnDisabled: { opacity: 0.45 },
