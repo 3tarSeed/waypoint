@@ -2,7 +2,7 @@
 
 ## Where things live
 - **Database:** Supabase project `jdedulnhjbgeobvaqedj` (named Waypoint; it also holds an unrelated app's `radar_*` tables, which Waypoint never touches).
-  Schema: `supabase/migrations/20261201_business_listings.sql` (applied 2026-12-01 as `waypoint_business_listings`).
+  Schema: `supabase/migrations/20261201_business_listings.sql` (applied 2026-12-01 as `waypoint_business_listings`), plus `20261202_online_listings.sql` (applied as `waypoint_online_listings`).
 - **Portal:** `portal/`, deployed by Netlify from GitHub `3tarSeed/waypoint` using `netlify.toml`.
 - **Phone app:** reads live listings from Supabase (`shared/listings/publicRest.ts`, settings in `shared/listings/supabaseConfig.ts`).
   `EXPO_PUBLIC_DEMO_API=1 npx expo start` switches it back to the walkthrough demo backend (`npm run demo`).

@@ -1,4 +1,4 @@
-import type { CheckResult, ListingInput } from './types';
+import { servesZips, type CheckResult, type ListingInput } from './types';
 import { MONTGOMERY_ZIPS } from './zips';
 
 const PO_BOX = /\bp\.?\s*o\.?\s*box\b|\bpmb\b|private mail ?box/i;
@@ -9,7 +9,7 @@ export function runAutoChecks(i: ListingInput): CheckResult[] {
   const phoneOk = /^[2-9]\d{2}[2-9]\d{6}$/.test(digits(i.phone));
   const poBox = PO_BOX.test(i.street);
   const zipKnown = /^\d{5}$/.test(i.zip) && i.zip in MONTGOMERY_ZIPS;
-  const zipsOk = i.kind === 'storefront' || (i.servedZips.length >= 1 && i.servedZips.length <= 50);
+  const zipsOk = !servesZips(i.kind) || (i.servedZips.length >= 1 && i.servedZips.length <= 50);
   const text = [i.name, i.product, i.savings, i.when, i.howToClaim].join(' ');
   return [
     { check: 'phone', ok: phoneOk, message: phoneOk ? 'Phone number looks valid.' : 'Enter a 10-digit US phone number.' },

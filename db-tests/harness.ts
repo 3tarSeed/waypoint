@@ -1,5 +1,5 @@
 import { PGlite } from '@electric-sql/pglite';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** Minimal stand-ins for what Supabase provides: the auth schema, auth.uid(), and the anon/authenticated roles. */
@@ -22,7 +22,8 @@ const SUPABASE_SHIM = `
 export async function freshDb(): Promise<PGlite> {
   const db = new PGlite();
   await db.exec(SUPABASE_SHIM);
-  await db.exec(readFileSync(join(__dirname, '..', 'supabase', 'migrations', '20261201_business_listings.sql'), 'utf8'));
+  const dir = join(__dirname, '..', 'supabase', 'migrations');
+  for (const f of readdirSync(dir).filter((n) => n.endsWith('.sql')).sort()) await db.exec(readFileSync(join(dir, f), 'utf8'));
   return db;
 }
 

@@ -28,3 +28,6 @@ button:disabled { opacity: .5; }
 .error { color: var(--warn); font-weight: 700; margin: 0; }
 
 .notice { background: #e8f0eb; color: #216347; border-radius: 0.5rem; padding: 0.75rem 1rem; font-weight: 600; }
+
+.required::after { content: ' *'; color: var(--warn); font-weight: 700; }
+input:user-invalid, textarea:user-invalid { border-color: var(--warn); box-shadow: 0 0 0 2px rgba(160, 50, 30, 0.25); }

@@ -124,4 +124,18 @@ describe('Supabase rules (real Postgres via PGlite)', () => {
     });
     expect(await publicIds(db)).toContain(id);
   });
+
+  it('an online business goes live with no served ZIPs and its street stays private', async () => {
+    const id = await as(db, OWNER_A, async () => {
+      const i = (await db.query<{ id: string }>(`insert into business_listings
+        (name, phone, street, city, state, zip, kind, category, product, savings, min_age, "when", how_to_claim)
+        values ('Sample Online Pharmacy', '(301) 555-0199', '9 Sample Way', 'Rockville', 'MD', '20852', 'online',
+                'Health', 'Vitamins', '10% off orders', 60, 'Every day', 'Enter code WAYPOINT60 at checkout.') returning id`)).rows[0].id;
+      const r = await db.query<{ status: string }>('select (publish_listing($1)).status', [i]);
+      expect(r.rows[0].status).toBe('live');
+      return i;
+    });
+    const row = await as(db, null, async () => (await db.query<{ street: string | null; kind: string }>('select street, kind from public_listings where id = $1', [id])).rows[0]);
+    expect(row).toEqual({ street: null, kind: 'online' });
+  });
 });

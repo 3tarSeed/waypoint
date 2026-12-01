@@ -15,7 +15,7 @@ import { colors, fonts } from '../theme';
 const nb = (phone: string) => phone.replace(' ', ' ').replace('-', '‑');
 
 /** Detail for a business's own listing. Comes-to-you businesses never show their street address. */
-export function BusinessDetail({ listingId, kind }: { listingId: string; kind: 'area' | 'store' }) {
+export function BusinessDetail({ listingId, kind }: { listingId: string; kind: 'area' | 'store' | 'online' }) {
   const router = useRouter();
   const { bracket, held, reports, now } = useAppState();
   const { listings } = useListings();
@@ -50,7 +50,7 @@ export function BusinessDetail({ listingId, kind }: { listingId: string; kind: '
         <View style={{ gap: 4 }}>
           <Text accessibilityRole="header" maxFontSizeMultiplier={2.5} style={st.h1}>{l.savings}</Text>
           <Text maxFontSizeMultiplier={2} style={st.brand}>{l.name}</Text>
-          <Text style={ui.body}>{kind === 'area' ? 'Serves your area' : `${l.street}, ${l.city}, ${l.state}`}</Text>
+          <Text style={ui.body}>{kind === 'area' ? 'Serves your area' : kind === 'online' ? 'Online' : `${l.street}, ${l.city}, ${l.state}`}</Text>
           <Text style={ui.body}>{l.product}</Text>
         </View>
 

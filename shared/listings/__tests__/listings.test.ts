@@ -3,7 +3,7 @@ import { validateListing } from '../validate';
 import { runAutoChecks } from '../checks';
 import { visibleToZip } from '../visibility';
 import { MONTGOMERY_ZIPS } from '../zips';
-import type { BusinessListing, ListingInput } from '../types';
+import { toPublic, type BusinessListing, type ListingInput } from '../types';
 
 export const handymanInput: ListingInput = {
   name: 'Sample Handyman Service', phone: '(301) 555-0188', street: '12 Sample Ct', city: 'Rockville', state: 'MD', zip: '20850',
@@ -65,5 +65,21 @@ describe('visibleToZip', () => {
   it('never shows paused or blocked listings', () => {
     expect(visibleToZip(live({ status: 'paused' }), '20850', MONTGOMERY_ZIPS).visible).toBe(false);
     expect(visibleToZip(live({ status: 'blocked' }), '20850', MONTGOMERY_ZIPS).visible).toBe(false);
+  });
+});
+
+describe('online businesses', () => {
+  const online: ListingInput = { ...handymanInput, name: 'Sample Online Pharmacy', kind: 'online', servedZips: [] };
+  it('need no served ZIP codes', () => {
+    expect(validateListing(online)).toEqual([]);
+    expect(runAutoChecks(online).every((c) => c.ok)).toBe(true);
+  });
+  it('are visible from any ZIP, including outside the area', () => {
+    for (const zip of ['20850', '21201', '99999']) {
+      expect(visibleToZip(live({ kind: 'online', servedZips: [] }), zip, MONTGOMERY_ZIPS)).toEqual({ visible: true, servesArea: false, miles: null });
+    }
+  });
+  it('never show their street address to shoppers', () => {
+    expect(toPublic(live({ kind: 'online', servedZips: [] })).street).toBeNull();
   });
 });

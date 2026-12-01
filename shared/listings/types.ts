@@ -1,4 +1,9 @@
-export type ListingKind = 'storefront' | 'service_area' | 'both';
+export type ListingKind = 'storefront' | 'service_area' | 'both' | 'online';
+
+/** Kinds that list the ZIP codes they serve. */
+export const servesZips = (k: ListingKind) => k === 'service_area' || k === 'both';
+/** Kinds whose street address shoppers never see (they don't receive customers there). */
+export const hidesStreet = (k: ListingKind) => k === 'service_area' || k === 'online';
 export type ListingStatus = 'draft' | 'live' | 'paused' | 'blocked';
 export type CheckName = 'phone' | 'address' | 'zips' | 'content';
 export type CheckResult = { check: CheckName; ok: boolean; message: string };
@@ -61,7 +66,7 @@ export interface PublicListing {
 
 export function toPublic(l: BusinessListing): PublicListing {
   return {
-    id: l.id, name: l.name, phone: l.phone, street: l.kind === 'service_area' ? null : l.street, city: l.city, state: l.state,
+    id: l.id, name: l.name, phone: l.phone, street: hidesStreet(l.kind) ? null : l.street, city: l.city, state: l.state,
     zip: l.zip, kind: l.kind, category: l.category, product: l.product, savings: l.savings, minAge: l.minAge, when: l.when,
     howToClaim: l.howToClaim, servedZips: l.servedZips,
   };

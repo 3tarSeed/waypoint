@@ -1,4 +1,4 @@
-import type { ListingKind, ListingStatus } from './types';
+import { servesZips, type ListingKind, type ListingStatus } from './types';
 
 type Visible = { status?: ListingStatus; kind: ListingKind; zip: string; servedZips: string[] };
 type Centroids = Record<string, { lat: number; lng: number }>;
@@ -10,11 +10,12 @@ function miles(a: { lat: number; lng: number }, b: { lat: number; lng: number })
   return 2 * 3958.8 * Math.asin(Math.sqrt(h));
 }
 
-/** Live only. Comes-to-you: shopper ZIP in served list. Storefront: within 25 miles. Served-area match wins for 'both'. */
+/** Live only. Online: everywhere. Comes-to-you: shopper ZIP in served list. Storefront: within 25 miles. Served-area match wins for 'both'. */
 export function visibleToZip(l: Visible, shopperZip: string, centroids: Centroids): { visible: boolean; servesArea: boolean; miles: number | null } {
   const no = { visible: false, servesArea: false, miles: null };
   if (l.status !== undefined && l.status !== 'live') return no;
-  if (l.kind !== 'storefront' && l.servedZips.includes(shopperZip)) return { visible: true, servesArea: true, miles: null };
+  if (l.kind === 'online') return { visible: true, servesArea: false, miles: null };
+  if (servesZips(l.kind) && l.servedZips.includes(shopperZip)) return { visible: true, servesArea: true, miles: null };
   if (l.kind !== 'service_area') {
     const a = centroids[shopperZip];
     const b = centroids[l.zip];

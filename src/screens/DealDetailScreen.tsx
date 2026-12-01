@@ -32,6 +32,7 @@ function BackLink() {
 
 export function DealDetailScreen({ offerId, storeId }: { offerId: string; storeId: string }) {
   if (storeId === 'area' || storeId === 'store') return <BusinessDetail listingId={offerId} kind={storeId} />;
+  if (storeId === 'online' && !offerById(offerId)) return <BusinessDetail listingId={offerId} kind="online" />;
   return <CatalogDetail offerId={offerId} storeId={storeId} />;
 }
 

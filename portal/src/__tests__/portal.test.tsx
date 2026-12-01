@@ -31,7 +31,7 @@ async function fillHandyman(user: ReturnType<typeof userEvent.setup>, street = '
   await t('Product or service', 'Small home repairs');
   await t('Senior discount', '15% off labor');
   await t('Minimum age', '62');
-  await t('When it applies', 'Weekdays');
+  await t('Days and times the discount applies', 'Weekdays');
   await t('How to claim it', 'Mention Waypoint when you book.');
   await t('ZIP codes you serve', '20850, 20877');
 }
@@ -133,5 +133,51 @@ describe('Business portal', () => {
     const sent = spy.mock.calls[0][2] as unknown as Record<string, unknown>;
     for (const k of ['id', 'ownerId', 'status', 'checks', 'updatedAt']) expect(sent).not.toHaveProperty(k);
     expect(sent.savings).toBe('15% off labor');
+  });
+
+  it('marks required fields and explains the asterisk', async () => {
+    const { user } = setup();
+    await signIn(user);
+    await user.click(screen.getByRole('button', { name: 'Add a listing' }));
+    expect(screen.getByText('Fields marked * are required.')).toBeInTheDocument();
+    for (const label of ['Business name', 'Phone', 'Street address', 'City', 'State', 'ZIP code', 'Category', 'Product or service',
+      'Senior discount', 'Minimum age', 'Days and times the discount applies', 'How to claim it']) {
+      expect(screen.getByLabelText(label)).toBeRequired();
+      expect(screen.getByText(label, { selector: 'label' })).toHaveClass('required');
+    }
+    await user.click(screen.getByLabelText('We come to you'));
+    expect(screen.getByLabelText('ZIP codes you serve')).toBeRequired();
+  });
+
+  it('explains what the days-and-times field is for', async () => {
+    const { user } = setup();
+    await signIn(user);
+    await user.click(screen.getByRole('button', { name: 'Add a listing' }));
+    expect(screen.getByText(/For example "Every day" or "Tuesdays, 11 am–2 pm"/)).toBeInTheDocument();
+  });
+
+  it('an online business publishes without served ZIP codes', async () => {
+    const { repo, user } = setup();
+    await signIn(user);
+    await fillHandyman(user);
+    await user.click(screen.getByLabelText('Online — customers order from our website or by phone'));
+    expect(screen.queryByLabelText('ZIP codes you serve')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    expect(await screen.findByText('Live')).toBeInTheDocument();
+    const [l] = await repo.liveListings();
+    expect(l.kind).toBe('online');
+    expect(l.servedZips).toEqual([]);
+    expect(l.street).toBeNull();
+  });
+
+  it('every field shows an example answer, tied to the field for screen readers', async () => {
+    const { user } = setup();
+    await signIn(user);
+    await user.click(screen.getByRole('button', { name: 'Add a listing' }));
+    await user.click(screen.getByLabelText('We come to you'));
+    for (const label of ['Business name', 'Phone', 'Street address', 'City', 'State', 'ZIP code', 'Category', 'Product or service',
+      'Senior discount', 'Minimum age', 'Days and times the discount applies', 'How to claim it', 'ZIP codes you serve']) {
+      expect(screen.getByLabelText(label)).toHaveAccessibleDescription(/For example/);
+    }
   });
 });

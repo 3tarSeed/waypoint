@@ -12,3 +12,9 @@ export const SAMPLE_HANDYMAN: ListingInput = {
   kind: 'service_area', category: 'Home repair', product: 'Small home repairs', savings: '15% off labor', minAge: 62,
   when: 'Weekdays', howToClaim: 'Mention Waypoint when you book.', servedZips: ['20850', '20852', '20854', '20877'],
 };
+
+export const SAMPLE_ONLINE: ListingInput = {
+  name: 'Sample Online Pharmacy', phone: '(301) 555-0199', street: '9 Sample Way', city: 'Rockville', state: 'MD', zip: '20852',
+  kind: 'online', category: 'Health', product: 'Vitamins and supplies, shipped', savings: '10% off orders', minAge: 60,
+  when: 'Every day', howToClaim: 'Enter code WAYPOINT60 at checkout.', servedZips: [],
+};

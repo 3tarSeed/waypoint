@@ -1,7 +1,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { MemoryListingRepo } from '../../shared/listings/memoryRepo';
-import { SAMPLE_BAKERY, SAMPLE_HANDYMAN } from '../../shared/listings/sampleBusinesses';
+import { SAMPLE_BAKERY, SAMPLE_HANDYMAN, SAMPLE_ONLINE } from '../../shared/listings/sampleBusinesses';
 import { AppStateProvider } from '../state/AppState';
 import { ListingsSourceProvider, useListings } from '../state/ListingsSource';
 import { TodayScreen } from '../screens/TodayScreen';
@@ -116,5 +116,32 @@ describe('Business listings in the app', () => {
     await mount(repo, <DealDetailScreen offerId={bakeryId} storeId="store" />);
     expect(await screen.findByText('10% off baked goods')).toBeTruthy();
     expect(screen.getByText(/45 Sample Rd, Potomac, MD/)).toBeTruthy();
+  });
+
+  it('an online business shows for every ZIP under Nationwide offers, marked Online', async () => {
+    const repo = new MemoryListingRepo();
+    const o = await repo.create('online-owner', SAMPLE_ONLINE);
+    await repo.publish('online-owner', o.id);
+    await mount(repo, <TodayScreen />);
+    for (const zip of ['20850', '21201']) {
+      await changeZip(zip);
+      const card = await screen.findByTestId(`card-${o.id}-online`);
+      expect(within(card).getByText('10% off orders')).toBeTruthy();
+      expect(within(card).getByText(/Sample Online Pharmacy · Online/)).toBeTruthy();
+      expect(within(card).getByText('Listed by the business')).toBeTruthy();
+    }
+    await fireEvent.press(screen.getByTestId(`card-${o.id}-online`));
+    expect(mockPush).toHaveBeenCalledWith(`/deal/${o.id}/online`);
+  });
+
+  it('an online business detail shows the deal and phone, never the street', async () => {
+    const repo = new MemoryListingRepo();
+    const o = await repo.create('online-owner', SAMPLE_ONLINE);
+    await repo.publish('online-owner', o.id);
+    await mount(repo, <DealDetailScreen offerId={o.id} storeId="online" />);
+    expect(await screen.findByText('10% off orders')).toBeTruthy();
+    expect(screen.getByText('Online')).toBeTruthy();
+    expect(screen.queryByText(/9 Sample Way/)).toBeNull();
+    expect(screen.getByText('Enter code WAYPOINT60 at checkout.')).toBeTruthy();
   });
 });

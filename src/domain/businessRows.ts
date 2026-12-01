@@ -32,9 +32,10 @@ export function businessRows(listings: PublicListing[], ctx: DealContext): DealR
     const offer = businessOffer(l);
     const elig = eligibility(offer, ctx.bracket, ctx.held);
     if (elig.kind === 'excluded') continue;
-    const store = businessStore(l, v.servesArea);
+    // Online businesses have no place to visit: they join the nationwide offers, like company-wide deals.
+    const store = l.kind === 'online' ? null : businessStore(l, v.servesArea);
     rows.push({
-      offer, brand: { id: l.id, name: l.name }, store, miles: v.miles, status: storeStatus(offer.id, store.id, ctx.reports, ctx.now),
+      offer, brand: { id: l.id, name: l.name }, store, miles: v.miles, status: storeStatus(offer.id, store?.id ?? 'online', ctx.reports, ctx.now),
       eligibility: elig, usableToday: true, source: 'business', servesArea: v.servesArea,
     });
   }
