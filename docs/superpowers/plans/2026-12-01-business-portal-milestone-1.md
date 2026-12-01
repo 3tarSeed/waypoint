@@ -167,3 +167,16 @@ Display: card evidence line "Listed by the business"; place line "Serves your ar
 ---
 
 **Later milestones (not in this plan):** real phone-ownership confirmation by code, state business-registry lookup, paid "License checked" verification via Stripe, required-license categories, Pro-only star ratings, and the in-app business mode on the same `ListingRepo`.
+
+---
+
+## Amendments (Adam, Dec 1, before execution)
+
+1. **Scope now:** Tasks 1–6 (in-memory portal and shopper flow). Task 7 (real Supabase project, Netlify deploy, real business signups) waits until Adam has seen the walkthrough.
+2. **Supabase security tests must prove,** against real Postgres with the migration and row-level security applied:
+   - an owner cannot set their own listing's status (no self-publishing, no un-blocking): status changes only through server functions `publish_listing`, `pause_listing`, `resume_listing`, which run the checks in the database;
+   - shoppers (anonymous) cannot read private fields: they read only the `public_listings` view, which excludes owner id, check details, and, for comes-to-you businesses, the street address;
+   - a paused deal is gone from `public_listings` on the next read.
+   Ruling: these run on PGlite (Postgres compiled to WebAssembly) with a small `auth.uid()` shim, so they need no cloud account; the same migration applies to Supabase in Task 7.
+3. **Walkthrough before real signups:** a demo "memory API" (the in-memory repo behind a small HTTP server, `HttpListingRepo` client) so the portal and the app on the iPhone share the same listings during the walkthrough.
+4. **Privacy rule added to Global Constraints:** for `service_area` listings, shoppers see the city and state, never the street address.
