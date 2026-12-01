@@ -24,7 +24,7 @@ describe('iPhone round 2 fixes', () => {
     await render(<TabLabel label="Today" color="#000" />);
     const t = screen.getByText('Today');
     expect(t.props.allowFontScaling).not.toBe(false);
-    expect(t.props.maxFontSizeMultiplier ?? 0).toBe(0);
+    expect(t.props.maxFontSizeMultiplier).toBe(2);
   });
 
   it('3: icons grow with text size, within limits', () => {
@@ -85,5 +85,23 @@ describe('button text growth', () => {
     const { Button } = require('../components/ui');
     await render(<Button label="Call" onPress={() => {}} />);
     expect(screen.getByText('Call').props.maxFontSizeMultiplier).toBe(2);
+  });
+});
+
+describe('large-text hierarchy', () => {
+  it('every line on a card grows to the same 2x cap, so the savings stay the biggest line', async () => {
+    await wrap(<TodayScreen />);
+    const card = screen.getByTestId('card-o-diner-lunch-s-diner-rockville');
+    const texts = within(card).getAllByText(/.+/);
+    texts.forEach((t) => expect(t.props.maxFontSizeMultiplier).toBe(2));
+  });
+  it('detail headline outgrows body text (2.5x cap vs body)', async () => {
+    await wrap(<DealDetailScreen offerId="o-diner-lunch" storeId="s-diner-rockville" />);
+    expect(screen.getByText('10% off lunch').props.maxFontSizeMultiplier).toBe(2.5);
+  });
+  it('tab bar height follows a 2x-capped label', () => {
+    const { tabBarHeight } = require('../layout');
+    expect(tabBarHeight(3.1, 0)).toBe(tabBarHeight(2, 0));
+    expect(tabBarHeight(2, 0)).toBeGreaterThanOrEqual(15 * 2 * 1.3 + 24);
   });
 });

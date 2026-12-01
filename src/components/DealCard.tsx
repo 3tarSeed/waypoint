@@ -32,18 +32,18 @@ export function DealCard({ row }: { row: DealRow }) {
       onPress={() => router.push(dealHref(row) as never)}
       style={({ pressed }) => [st.card, pressed && { opacity: 0.85 }]}
     >
-      <Text maxFontSizeMultiplier={1.8} style={st.savings}>{row.offer.savings}</Text>
-      <Text style={st.meta}>
+      <Text maxFontSizeMultiplier={2} style={st.savings}>{row.offer.savings}</Text>
+      <Text maxFontSizeMultiplier={2} style={st.meta}>
         {row.brand.name} · {place}
       </Text>
-      <Text style={st.meta}>
+      <Text maxFontSizeMultiplier={2} style={st.meta}>
         {who} · {row.offer.when}
       </Text>
-      {!row.usableToday && <Text style={st.meta}>Not available today</Text>}
-      <Text style={st.claim}>{claimLineFor(row)}</Text>
+      {!row.usableToday && <Text maxFontSizeMultiplier={2} style={st.meta}>Not available today</Text>}
+      <Text maxFontSizeMultiplier={2} style={st.claim}>{claimLineFor(row)}</Text>
       <View style={st.evidence}>
         {ev.tone === 'good' ? <CheckIcon /> : ev.tone === 'warn' ? <WarningIcon /> : <InfoIcon />}
-        <Text style={[st.evidenceText, { color }]}>{ev.text}</Text>
+        <Text maxFontSizeMultiplier={2} style={[st.evidenceText, { color }]}>{ev.text}</Text>
       </View>
     </Pressable>
   );
