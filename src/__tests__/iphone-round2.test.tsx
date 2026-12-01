@@ -105,3 +105,12 @@ describe('large-text hierarchy', () => {
     expect(tabBarHeight(2, 0)).toBeGreaterThanOrEqual(15 * 2 * 1.3 + 24);
   });
 });
+
+describe('ZIP line at large text', () => {
+  it('the ZIP text can wrap instead of running off screen', async () => {
+    await wrap(<TodayScreen />);
+    const t = screen.getByText('Near 20854');
+    const style = Object.assign({}, ...[t.props.style].flat(Infinity as 1).filter(Boolean));
+    expect(style.flexShrink).toBe(1);
+  });
+});

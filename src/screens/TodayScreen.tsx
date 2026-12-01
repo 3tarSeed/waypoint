@@ -160,7 +160,7 @@ const st = StyleSheet.create({
   content: { padding: 20, gap: 14, paddingBottom: 40 },
   zipRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   zipLabel: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
-  zipText: { fontFamily: fonts.bold, fontSize: 19, color: colors.navy },
+  zipText: { fontFamily: fonts.bold, fontSize: 19, color: colors.navy, flexShrink: 1 },
   zipInput: { flexGrow: 1, minHeight: 52, borderWidth: 1.5, borderColor: colors.navy, borderRadius: 12, backgroundColor: colors.card, paddingHorizontal: 14, fontFamily: fonts.bold, fontSize: 20, color: colors.navy },
   linkBtn: { minHeight: 48, minWidth: 48, justifyContent: 'center', paddingHorizontal: 4 },
   linkText: { fontFamily: fonts.bold, fontSize: 18, color: colors.green, textDecorationLine: 'underline' },
