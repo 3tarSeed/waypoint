@@ -36,7 +36,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "test": "jest",
-    "test:db": "vitest run -c vitest.db.config.ts"
+    "test:db": "vitest run -c vitest.db.config.ts",
+    "demo": "npm --prefix portal run build && vite-node demo-server/run.ts"
   },
   "private": true,
   "jest": {
@@ -45,7 +46,8 @@
       "/node_modules/",
       "/.superpowers/",
       "/db-tests/",
-      "/portal/"
+      "/portal/",
+      "/e2e/"
     ],
     "setupFiles": [
       "<rootDir>/jest.setup.ts"
