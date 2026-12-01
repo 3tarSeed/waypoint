@@ -34,7 +34,7 @@ export function Button({ label, variant = 'primary', icon, style, ...rest }: Btn
       {...rest}
     >
       {icon}
-      <Text style={[s.btnText, { color: primary ? '#FFFFFF' : colors.navy }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={2} style={[s.btnText, { color: primary ? "#FFFFFF" : colors.navy }]}>{label}</Text>
     </Pressable>
   );
 }

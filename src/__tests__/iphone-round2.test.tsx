@@ -79,3 +79,11 @@ describe('phone number wrapping', () => {
     expect(screen.getByText('Call (301) 555‑0101')).toBeTruthy();
   });
 });
+
+describe('button text growth', () => {
+  it('button labels grow up to 2x so a phone number fits on screen', async () => {
+    const { Button } = require('../components/ui');
+    await render(<Button label="Call" onPress={() => {}} />);
+    expect(screen.getByText('Call').props.maxFontSizeMultiplier).toBe(2);
+  });
+});
