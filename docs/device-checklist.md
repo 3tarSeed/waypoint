@@ -44,3 +44,26 @@ Before starting, point out the blue "Sample data" banner: every business and off
 | Evidence label on every card fully visible | PENDING | PENDING |
 | Demo profile control usable | PENDING | PENDING |
 | ZIP entry and Done usable with the keyboard open | PENDING | PENDING |
+
+
+## Results: iPhone run, Dec 1 2026 (Claude via iPhone Mirroring, Expo Go, SDK 58)
+
+Run at normal text and at the largest setting (Larger Accessibility Sizes on, slider at max); the phone's original text setting was restored afterwards. Android: not run (no Android device available). Observation checks with a first-time shopper: still PENDING (Claude knows the labels, so it can't stand in for an uncoached person).
+
+| Check | iPhone result |
+|---|---|
+| Today at 20854: three sections, cinema absent | PASS |
+| Diner detail: savings, business, place, "You qualify", 3 people reported | PASS |
+| Didn't work → reason → Send → Undo (normal text) | PASS (Undo tapped at ~2 s) |
+| Hillside: "Not confirmed at this store yet. Ask before you pay." + what to ask before steps | PASS |
+| Search "cinema": card shows "Recent problems at this store"; detail opens with the warning first | PASS |
+| Sample-data banner visible on Today, Search, detail | PASS |
+| Largest text: filter pills wrap, none clipped | PASS |
+| Largest text: claim instruction and evidence label fully visible on cards | PASS |
+| Largest text: paired buttons stack, none clipped | PASS |
+| Largest text: bottom tab labels (Today, Search) | FAIL: labels stay small, don't scale |
+| Largest text: Undo after Send report | FAIL (likely): Undo sits at the bottom edge and disappeared after 5 s; easy to miss |
+| Largest text: icons (check, info, radio dot, phone) | FAIL: icons stay tiny next to huge text |
+| Largest text: one deal card | NOTE: one card takes about two full screens; hard to compare deals |
+| Copy | NOTE: "Checked 2026-11-28" shows a raw date; "What happened?" wraps the "?" onto its own line |
+| Disputed card on Search | NOTE: claim line still says "Ask for the 60+ ticket at the box office." with the warning below it |
