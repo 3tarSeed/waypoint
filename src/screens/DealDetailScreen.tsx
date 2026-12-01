@@ -1,0 +1,161 @@
+import React from 'react';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import { CheckIcon, InfoIcon, PhoneIcon, WarningIcon } from '../components/Icons';
+import { ReportPanel } from '../components/ReportPanel';
+import { Button, s as ui } from '../components/ui';
+import { brandById, offerById, storeById } from '../data/sample';
+import { eligibility } from '../domain/eligibility';
+import { didntCount, storeStatus, workedCount } from '../domain/evidence';
+import { offerAppliesAtStore } from '../domain/schedule';
+import { useAppState } from '../state/AppState';
+import { colors, fonts } from '../theme';
+
+const people = (n: number) => (n === 1 ? '1 person' : `${n} people`);
+
+function BackLink() {
+  const router = useRouter();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={st.back}>
+      <Text style={st.backText}>‹ Back</Text>
+    </Pressable>
+  );
+}
+
+export function DealDetailScreen({ offerId, storeId }: { offerId: string; storeId: string }) {
+  const { bracket, held, reports, now } = useAppState();
+  const offer = offerById(offerId);
+  const online = storeId === 'online';
+  const store = online ? null : storeById(storeId);
+  const valid = offer && (online ? offer.nationwide : store && !offer.nationwide && offerAppliesAtStore(offer, store));
+
+  if (!offer || !valid) {
+    return (
+      <SafeAreaView style={st.safe}>
+        <View style={st.content}>
+          <BackLink />
+          <Text style={st.h1}>This deal is no longer available</Text>
+          <Text style={ui.body}>It may have ended or moved. Go back to Today to see what's available near you.</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const brand = brandById(offer.brandId)!;
+  const elig = eligibility(offer, bracket, held);
+  const status = store ? storeStatus(offer.id, store.id, reports, now) : null;
+  const callFirst = !!store && status !== 'reported_working';
+  const call = () => store && Linking.openURL(`tel:${store.phone}`);
+
+  return (
+    <SafeAreaView edges={['top']} style={st.safe}>
+      <ScrollView contentContainerStyle={st.content}>
+        <BackLink />
+
+        {status === 'disputed' && (
+          <View style={st.warn}>
+            <View style={st.row}>
+              <WarningIcon />
+              <Text style={[st.evTitle, { color: colors.warning }]}>Recent problems at this store</Text>
+            </View>
+            <Text style={ui.body}>{`${people(didntCount(offer.id, store!.id, reports, now))} said this store didn't honor it in the last 2 weeks.`}</Text>
+          </View>
+        )}
+
+        <View style={{ gap: 4 }}>
+          <Text accessibilityRole="header" style={st.h1}>{offer.savings}</Text>
+          <Text style={st.brand}>{brand.name}</Text>
+          <Text style={ui.body}>{store ? `${store.city}, ${store.state}` : 'Nationwide · online or by phone'}</Text>
+        </View>
+
+        {callFirst && (
+          <View style={{ gap: 8 }}>
+            <Button label="Call this store first" icon={<PhoneIcon />} onPress={call} />
+            <Text style={st.label}>What to ask</Text>
+            <Text style={st.script}>{`“${offer.callScript}”`}</Text>
+          </View>
+        )}
+        {online && <Button label="View booking options" onPress={() => Linking.openURL(offer.sourceUrl)} />}
+
+        <View style={[st.chip, elig.kind === 'qualifies' ? st.chipGood : st.chipCheck]}>
+          {elig.kind === 'qualifies' ? <CheckIcon color={colors.greenDark} size={18} /> : <InfoIcon color={colors.navy} size={18} />}
+          <Text style={[st.chipText, { color: elig.kind === 'qualifies' ? colors.greenDark : colors.navy }]}>{elig.label}</Text>
+          <Text style={[st.chipText, { color: colors.muted }]}>{`· Ages ${offer.minAge}+${offer.memberships.length ? ` · ${offer.memberships.join(', ')}` : ''}`}</Text>
+        </View>
+
+        <View style={st.card}>
+          <Text style={st.label}>How to get it</Text>
+          {offer.claimSteps.map((step, i) => (
+            <View key={step} style={st.step}>
+              <View style={st.num}><Text style={st.numText}>{i + 1}</Text></View>
+              <Text style={st.stepText}>{step}</Text>
+            </View>
+          ))}
+        </View>
+
+        <View style={st.card}>
+          {status === 'reported_working' && (
+            <View style={{ gap: 4 }}>
+              <View style={st.row}>
+                <CheckIcon />
+                <Text style={[st.evTitle, { color: colors.green }]}>Reported working at this location</Text>
+              </View>
+              <Text style={ui.body}>{`${people(workedCount(offer.id, store!.id, reports, now))} said it worked here this month.`}</Text>
+            </View>
+          )}
+          {status === 'call_to_confirm' && (
+            <View style={{ gap: 4 }}>
+              <Text style={st.evTitle}>Not yet reported at this store</Text>
+              <Text style={ui.body}>Stores sometimes differ from the company's policy. Be the first to tell us how it went.</Text>
+            </View>
+          )}
+          <View style={{ gap: 4 }}>
+            <Text style={st.evTitle}>Listed by the company</Text>
+            <Text style={ui.body}>{`Checked ${offer.sourceCheckedAt}.`}</Text>
+          </View>
+        </View>
+
+        <View style={{ gap: 8 }}>
+          <Text style={ui.body}><Text style={st.dt}>When  </Text>{offer.when}</Text>
+          <Text style={ui.body}><Text style={st.dt}>Limits  </Text>{offer.limits}</Text>
+          {store && <Text style={ui.body}><Text style={st.dt}>Where  </Text>{`${store.address}, ${store.city}, ${store.state}`}</Text>}
+        </View>
+
+        {store && (
+          <View style={st.wrapRow}>
+            <Button label="Directions" variant="secondary" onPress={() => Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(`${store.address}, ${store.city}, ${store.state}`)}`)} />
+            {!callFirst && <Button label="Call" variant="secondary" onPress={call} />}
+          </View>
+        )}
+
+        {store && <ReportPanel offerId={offer.id} storeId={store.id} />}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const st = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.ivory },
+  content: { padding: 20, gap: 16, paddingBottom: 48 },
+  back: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' },
+  backText: { fontFamily: fonts.bold, fontSize: 19, color: colors.navy },
+  h1: { fontFamily: fonts.bold, fontSize: 32, lineHeight: 38, color: colors.navy },
+  brand: { fontFamily: fonts.serif, fontSize: 22, lineHeight: 28, color: colors.navy },
+  label: { fontFamily: fonts.bold, fontSize: 15, letterSpacing: 0.6, textTransform: 'uppercase', color: colors.muted },
+  script: { fontFamily: fonts.body, fontSize: 19, lineHeight: 27, color: colors.navy, backgroundColor: colors.sand, borderRadius: 12, padding: 14 },
+  chip: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14 },
+  chipGood: { backgroundColor: colors.greenTint },
+  chipCheck: { backgroundColor: colors.sand },
+  chipText: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 23 },
+  card: { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 16, padding: 18, gap: 14 },
+  step: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  num: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+  numText: { fontFamily: fonts.bold, fontSize: 16, color: colors.ivory },
+  stepText: { fontFamily: fonts.body, fontSize: 18, lineHeight: 25, color: colors.navy, flexShrink: 1 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  evTitle: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 24, color: colors.navy, flexShrink: 1 },
+  dt: { fontFamily: fonts.bold, color: colors.navy },
+  warn: { backgroundColor: colors.warningTint, borderRadius: 16, padding: 16, gap: 6 },
+});
