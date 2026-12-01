@@ -21,6 +21,18 @@ Status of every device check: **PENDING** until someone runs it on a real phone 
 7. Search tab → type "cinema": the card shows "Recent problems at this store"; open it, warning is first.
 8. Today → Change → 59001 → Done: "We haven't confirmed any nearby deals yet.", Prairie Pancake House, then Nationwide offers, then "Add a deal you know about".
 
+## Observation checks (no coaching; note exactly what the person says and does)
+
+Before starting, point out the blue "Sample data" banner: every business and offer is fictional. Don't explain the labels.
+
+| Check | iPhone | Android |
+|---|---|---|
+| Asked "Which of these deals have other shoppers used at that store?", picks the "Reported working" cards and not the "Not confirmed here yet" ones | PENDING | PENDING |
+| Asked "What would you do at the register for Hillside Market?", answers in their own words ("ask before I pay", "show ID") | PENDING | PENDING |
+| After tapping "It didn't work" → reason → Send report, finds and taps **Undo** before it disappears (5 seconds). Record the seconds it took, and whether they missed it | PENDING | PENDING |
+| Same, after "It worked" | PENDING | PENDING |
+| Notices the "Sample data" banner without being shown it | PENDING | PENDING |
+
 ## Layout checks at largest text (every screen above)
 
 | Check | iPhone | Android |

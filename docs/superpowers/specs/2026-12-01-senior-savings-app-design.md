@@ -185,3 +185,7 @@ Apple Developer ($99/yr), Google Play ($25 one-time), Supabase (paid tier at sca
 ## Decision update (Adam, Dec 1): ask at the register, not call first
 
 People won't phone a store before going. Unconfirmed deals now say **"Not confirmed at this store yet. Ask before you pay."** with the words to ask, and the "Not confirmed here yet" section replaces "Call to confirm". The store's phone number stays available as a secondary **"Call (number)"** button on every store's detail screen, never the first action. A refusal at the register is reported with "It didn't work", which is how stores get confirmed. This supersedes earlier "Call before you go" and "Call this store first" wording.
+
+## Decision update (Dec 1): a dispute is remembered once opened
+
+A dispute is recorded the moment ≥2 different shoppers' current reports say the deal was refused (within 14 days). It is not recomputed from the latest reports alone: if one of those shoppers later changes their report to "It worked", the store stays disputed. Only fresh "worked" reports from other shoppers (2, or 1 trusted) made after the dispute opened restore it. Report history is kept; each shopper still counts once at any moment.

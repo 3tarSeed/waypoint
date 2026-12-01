@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { CheckIcon, InfoIcon, PhoneIcon, WarningIcon } from '../components/Icons';
 import { ReportPanel } from '../components/ReportPanel';
-import { Button, s as ui } from '../components/ui';
+import { Button, SampleBanner, s as ui } from '../components/ui';
 import { brandById, offerById, storeById } from '../data/sample';
 import { eligibility } from '../domain/eligibility';
 import { disputeFor, storeStatus, workedCount } from '../domain/evidence';
@@ -59,6 +59,7 @@ export function DealDetailScreen({ offerId, storeId }: { offerId: string; storeI
     <SafeAreaView edges={['top']} style={st.safe}>
       <ScrollView contentContainerStyle={st.content}>
         <BackLink />
+        <SampleBanner text="Sample data: this business and offer are fictional." />
 
         {status === 'disputed' && (
           <View style={st.warn}>

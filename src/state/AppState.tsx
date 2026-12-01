@@ -36,8 +36,8 @@ export function AppStateProvider({ children, now = NOW }: { children: React.Reac
       const at = new Date(now).toISOString();
       setReports((prev) => {
         undoStack.current.set(key, prev);
-        const others = prev.filter((x) => !(x.userId === ME && x.offerId === r.offerId && x.storeId === r.storeId));
-        return [...others, { ...r, userId: ME, at, trusted: false }];
+        // Keep full history: a changed report is a new event; latest-wins counting happens in the domain rules.
+        return [...prev, { ...r, userId: ME, at: new Date(new Date(at).getTime() - 100000 + seq.current).toISOString(), trusted: false }];
       });
       return key;
     },

@@ -1,7 +1,7 @@
 import React from 'react';
 import { act, renderHook } from '@testing-library/react-native';
 import { AppStateProvider, useAppState } from '../AppState';
-import { storeStatus } from '../../domain/evidence';
+import { latestReports, storeStatus } from '../../domain/evidence';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => <AppStateProvider>{children}</AppStateProvider>;
 const HILL = { offerId: 'o-hillside-tuesday', storeId: 's-hillside-potomac' };
@@ -27,7 +27,7 @@ describe('AppState', () => {
     expect(storeStatus(HILL.offerId, HILL.storeId, result.current.reports, result.current.now)).toBe('call_to_confirm');
   });
 
-  it('a second report by me replaces the first, and undo brings the first back', async () => {
+  it('a second report by me is kept as history but counts once, and undo brings back the state after the first', async () => {
     const { result } = await renderHook(() => useAppState(), { wrapper });
     let k1 = '';
     let k2 = '';
@@ -38,7 +38,8 @@ describe('AppState', () => {
     await act(async () => {
       k2 = result.current.addReport({ ...HILL, outcome: 'worked' });
     });
-    expect(result.current.reports.filter((r) => r.userId === 'me')).toHaveLength(1);
+    expect(latestReports(result.current.reports.filter((r) => r.userId === 'me'))).toHaveLength(1);
+    expect(result.current.reports.filter((r) => r.userId === 'me')).toHaveLength(2);
     await act(async () => result.current.undoReport(k2));
     expect(result.current.reports).toEqual(afterFirst);
     expect(k1).not.toBe(k2);

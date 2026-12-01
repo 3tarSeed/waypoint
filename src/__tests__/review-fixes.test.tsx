@@ -89,3 +89,58 @@ describe('review fixes', () => {
     expect(style.minWidth).toBeGreaterThanOrEqual(30);
   });
 });
+
+describe('dispute persistence (Adam repro)', () => {
+  it('a disputer changing their report to "worked" does not lift the dispute', () => {
+    const rs: Report[] = [...seedReports, { userId: 'u1', ...CINEMA, outcome: 'worked', at: plus(-1), trusted: false }];
+    expect(storeStatus(CINEMA.offerId, CINEMA.storeId, rs, NOW)).toBe('disputed');
+  });
+
+  it('both disputers changing to "worked" still does not lift it; two other shoppers do', () => {
+    const flipped: Report[] = [
+      ...seedReports,
+      { userId: 'u1', ...CINEMA, outcome: 'worked', at: plus(-1), trusted: false },
+      { userId: 'u2', ...CINEMA, outcome: 'worked', at: plus(-0.9), trusted: true },
+    ];
+    expect(storeStatus(CINEMA.offerId, CINEMA.storeId, flipped, NOW)).toBe('disputed');
+    const restored: Report[] = [
+      ...flipped,
+      { userId: 'u7', ...CINEMA, outcome: 'worked', at: plus(-0.5), trusted: false },
+      { userId: 'u8', ...CINEMA, outcome: 'worked', at: plus(-0.4), trusted: false },
+    ];
+    expect(storeStatus(CINEMA.offerId, CINEMA.storeId, restored, NOW)).toBe('reported_working');
+  });
+
+  it('a report changed before any dispute opened does not help open one later', () => {
+    const HILL = { offerId: 'o-hillside-tuesday', storeId: 's-hillside-potomac' };
+    const rs: Report[] = [
+      { userId: 'a', ...HILL, outcome: 'didnt', reason: 'other', at: plus(-5), trusted: false },
+      { userId: 'a', ...HILL, outcome: 'worked', at: plus(-4), trusted: false },
+      { userId: 'b', ...HILL, outcome: 'didnt', reason: 'other', at: plus(-3), trusted: false },
+    ];
+    expect(storeStatus(HILL.offerId, HILL.storeId, rs, NOW)).not.toBe('disputed');
+  });
+
+  it('the app keeps report history; my changed report still counts once', async () => {
+    const { renderHook, act } = require('@testing-library/react-native');
+    const { useAppState } = require('../state/AppState');
+    const { latestReports } = require('../domain/evidence');
+    const { result } = await renderHook(() => useAppState(), { wrapper: ({ children }: { children: React.ReactNode }) => <AppStateProvider>{children}</AppStateProvider> });
+    await act(async () => { result.current.addReport({ ...CINEMA, outcome: 'didnt', reason: 'other' }); });
+    await act(async () => { result.current.addReport({ ...CINEMA, outcome: 'worked' }); });
+    const mine = result.current.reports.filter((r: Report) => r.userId === 'me');
+    expect(mine).toHaveLength(2);
+    expect(latestReports(mine)).toHaveLength(1);
+  });
+});
+
+describe('walkthrough labeling', () => {
+  it('Today says the businesses are fictional', async () => {
+    await wrap(<TodayScreen />);
+    expect(screen.getByText('Sample data: these businesses and offers are fictional.')).toBeTruthy();
+  });
+  it('detail says the business is fictional', async () => {
+    await wrap(<DealDetailScreen offerId="o-diner-lunch" storeId="s-diner-rockville" />);
+    expect(screen.getByText('Sample data: this business and offer are fictional.')).toBeTruthy();
+  });
+});

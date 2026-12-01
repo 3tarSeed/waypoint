@@ -19,35 +19,36 @@ export function latestReports(reports: Report[]): Report[] {
 export type Dispute = { at: number; users: Set<string>; from: number; to: number };
 
 /**
- * Walk reports in time order. A dispute starts when ≥2 distinct users report "didn't work"
- * within 14 days, counting only reports after the last restore. It ends (restore) when, after
- * the dispute began, ≥2 other users or 1 trusted other user report "worked".
- * Returns the dispute in force at `now`, or null.
+ * Replays the FULL report history in time order (never the latest-only view), so a dispute,
+ * once opened, is remembered even if the people who opened it later change their reports.
+ * - Opening: ≥2 distinct users whose report at that moment is "didn't work", made within
+ *   14 days and after the last restore.
+ * - Restoring: after the dispute opened, ≥2 OTHER users (not the ones who opened it), or 1
+ *   trusted other user, whose report at that moment is "worked".
  */
-export function activeDispute(rs: Report[], now: number): Dispute | null {
-  const events = rs.filter((r) => t(r.at) <= now).sort((a, b) => t(a.at) - t(b.at));
+export function activeDispute(history: Report[], now: number): Dispute | null {
+  const events = history.filter((r) => t(r.at) <= now).sort((a, b) => t(a.at) - t(b.at));
+  const current = new Map<string, Report>();
   let restoredAt = -Infinity;
   let dispute: Dispute | null = null;
   for (const e of events) {
+    current.set(e.userId, e);
+    const latest = [...current.values()];
     if (e.outcome === 'didnt') {
-      const window = events.filter(
+      const window = latest.filter(
         (x) => x.outcome === 'didnt' && t(x.at) > restoredAt && t(x.at) <= t(e.at) && t(e.at) - t(x.at) <= DISPUTE_WINDOW,
       );
-      const users = new Set(window.map((x) => x.userId));
-      if (users.size >= 2) {
-        const times = window.map((x) => t(x.at));
+      if (window.length >= 2) {
         if (dispute) {
           window.forEach((x) => dispute!.users.add(x.userId));
           dispute.to = t(e.at);
         } else {
-          dispute = { at: t(e.at), users, from: Math.min(...times), to: t(e.at) };
+          dispute = { at: t(e.at), users: new Set(window.map((x) => x.userId)), from: Math.min(...window.map((x) => t(x.at))), to: t(e.at) };
         }
       }
     } else if (dispute) {
-      const fresh = events.filter(
-        (x) => x.outcome === 'worked' && t(x.at) > dispute!.at && t(x.at) <= t(e.at) && !dispute!.users.has(x.userId),
-      );
-      if (fresh.some((x) => x.trusted) || new Set(fresh.map((x) => x.userId)).size >= 2) {
+      const fresh = latest.filter((x) => x.outcome === 'worked' && t(x.at) > dispute!.at && !dispute!.users.has(x.userId));
+      if (fresh.some((x) => x.trusted) || fresh.length >= 2) {
         dispute = null;
         restoredAt = t(e.at);
       }
@@ -58,15 +59,15 @@ export function activeDispute(rs: Report[], now: number): Dispute | null {
 
 export function storeStatus(offerId: string, storeId: string, reports: Report[], nowIso: string): StoreStatus {
   const now = t(nowIso);
-  const rs = latestReports(reports.filter((r) => r.offerId === offerId && r.storeId === storeId));
-  if (activeDispute(rs, now)) return 'disputed';
-  const recentWorked = rs.some((r) => r.outcome === 'worked' && t(r.at) <= now && now - t(r.at) <= WORKED_WINDOW);
+  const history = reports.filter((r) => r.offerId === offerId && r.storeId === storeId);
+  if (activeDispute(history, now)) return 'disputed';
+  const recentWorked = latestReports(history).some((r) => r.outcome === 'worked' && t(r.at) <= now && now - t(r.at) <= WORKED_WINDOW);
   return recentWorked ? 'reported_working' : 'call_to_confirm';
 }
 
 /** The dispute in force at this store, for display. */
 export function disputeFor(offerId: string, storeId: string, reports: Report[], nowIso: string): Dispute | null {
-  return activeDispute(latestReports(reports.filter((r) => r.offerId === offerId && r.storeId === storeId)), t(nowIso));
+  return activeDispute(reports.filter((r) => r.offerId === offerId && r.storeId === storeId), t(nowIso));
 }
 
 /** Count of distinct users who said it worked at this store in the last 30 days. */

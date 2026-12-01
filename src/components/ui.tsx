@@ -39,7 +39,17 @@ export function Button({ label, variant = 'primary', icon, style, ...rest }: Btn
   );
 }
 
+export function SampleBanner({ text }: { text: string }) {
+  return (
+    <View style={s.sample} accessibilityRole="text">
+      <Text style={s.sampleText}>{text}</Text>
+    </View>
+  );
+}
+
 export const s = StyleSheet.create({
+  sample: { backgroundColor: '#EAF0F4', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 },
+  sampleText: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 21, color: colors.navy },
   wordmark: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   wordmarkText: { fontFamily: fonts.serif, fontSize: 26, color: colors.navy },
   section: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 },

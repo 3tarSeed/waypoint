@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DealCard } from '../components/DealCard';
 import { PinIcon } from '../components/Icons';
-import { Button, SectionHeading, Wordmark, s as ui } from '../components/ui';
+import { Button, SampleBanner, SectionHeading, Wordmark, s as ui } from '../components/ui';
 import { todaySections } from '../domain/today';
 import type { AgeBracket, Category, Membership } from '../domain/types';
 import { useAppState } from '../state/AppState';
@@ -121,6 +121,7 @@ export function TodayScreen() {
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ivory }}>
       <ScrollView testID="today-scroll" contentContainerStyle={st.content} keyboardShouldPersistTaps="handled">
         <Wordmark />
+        <SampleBanner text="Sample data: these businesses and offers are fictional." />
         <ZipBar />
         <View style={st.pills}>
           {FILTERS.map((f) => (
