@@ -9,6 +9,7 @@ export const dealHref = (row: DealRow) => `/deal/${row.offer.id}/${row.store?.id
 
 export function evidenceFor(row: DealRow): { text: string; tone: 'good' | 'neutral' | 'warn' } {
   if (!row.store) return { text: 'Listed by the company', tone: 'neutral' };
+  if (row.source === 'business' && row.status === 'call_to_confirm') return { text: 'Listed by the business', tone: 'neutral' };
   if (row.status === 'reported_working') return { text: 'Reported working at this location', tone: 'good' };
   if (row.status === 'disputed') return { text: 'Recent problems at this store', tone: 'warn' };
   return { text: 'Listed by the company · not yet reported at this store', tone: 'neutral' };
@@ -22,7 +23,7 @@ export function claimLineFor(row: DealRow): string {
 export function DealCard({ row }: { row: DealRow }) {
   const router = useRouter();
   const ev = evidenceFor(row);
-  const place = row.store ? `${row.store.city} · ${row.miles!.toFixed(1)} mi` : 'Nationwide';
+  const place = row.servesArea ? 'Serves your area' : row.store ? `${row.store.city} · ${row.miles!.toFixed(1)} mi` : 'Nationwide';
   const who = row.eligibility.kind === 'check' ? row.eligibility.label : `Ages ${row.offer.minAge}+`;
   const color = ev.tone === 'good' ? colors.green : ev.tone === 'warn' ? colors.warning : colors.muted;
   return (

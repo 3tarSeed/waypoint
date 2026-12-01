@@ -110,7 +110,10 @@ export const seedReports: Report[] = [
   { userId: 'u6', offerId: 'o-fuel-cents', storeId: 's-fuel-rockville', outcome: 'worked', at: daysAgo(4), trusted: false },
 ];
 
+import { MONTGOMERY_ZIPS } from '../../shared/listings/zips';
+
 export const zipCentroids: Record<string, { lat: number; lng: number }> = {
+  ...MONTGOMERY_ZIPS,
   '20854': { lat: 39.032, lng: -77.211 },
   '59001': { lat: 45.523, lng: -109.443 },
 };

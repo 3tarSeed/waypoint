@@ -54,8 +54,8 @@ describe('Today', () => {
     expect(screen.getByText('Near 59001')).toBeTruthy();
     expect(screen.getByText("We haven't confirmed any nearby deals yet.")).toBeTruthy();
     expect(screen.getByText('Nationwide offers')).toBeTruthy();
-    const json = JSON.stringify(screen.toJSON());
-    expect(json.indexOf('Prairie Pancake House')).toBeLessThan(json.indexOf('Add a deal you know about'));
+    const inOrder = screen.getAllByText(/Prairie Pancake House|Add a deal you know about/).map((n) => String(n.props.children));
+    expect(inOrder.findIndex((t) => t.includes('Prairie Pancake House'))).toBeLessThan(inOrder.indexOf('Add a deal you know about'));
   });
 
   it('handles a ZIP with no data without crashing', async () => {

@@ -5,12 +5,14 @@ import { DealCard } from '../components/DealCard';
 import { SampleBanner, s as ui } from '../components/ui';
 import { searchDeals } from '../domain/search';
 import { useAppState } from '../state/AppState';
+import { useListings } from '../state/ListingsSource';
 import { colors, fonts } from '../theme';
 
 export function SearchScreen() {
   const { zip, bracket, held, reports, now } = useAppState();
+  const { listings } = useListings();
   const [query, setQuery] = useState('');
-  const rows = searchDeals(query, { zip, bracket, held, reports, now });
+  const rows = searchDeals(query, { zip, bracket, held, reports, now, listings });
   const q = query.trim();
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ivory }}>

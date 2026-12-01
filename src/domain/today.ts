@@ -1,4 +1,6 @@
 import { brandById, offers, stores, zipCentroids } from '../data/sample';
+import type { PublicListing } from '../../shared/listings/types';
+import { businessRows } from './businessRows';
 import { eligibility, type Eligibility } from './eligibility';
 import { storeStatus } from './evidence';
 import { milesBetween } from './geo';
@@ -13,6 +15,8 @@ export type DealRow = {
   status: StoreStatus;
   eligibility: Eligibility;
   usableToday: boolean;
+  source?: 'catalog' | 'business';
+  servesArea?: boolean;
 };
 
 export type DealContext = {
@@ -22,6 +26,7 @@ export type DealContext = {
   reports: Report[];
   now: string;
   radiusMiles?: number;
+  listings?: PublicListing[];
 };
 
 /** Every row the context can see: nearby store rows plus nationwide rows. Excluded eligibility dropped. */
@@ -50,7 +55,8 @@ export function allRows(ctx: DealContext): DealRow[] {
       });
     }
   }
-  return rows.sort((a, b) => (a.miles ?? Infinity) - (b.miles ?? Infinity));
+  rows.push(...businessRows(ctx.listings ?? [], ctx));
+  return rows.sort((a, b) => (a.miles ?? (a.servesArea ? 0 : Infinity)) - (b.miles ?? (b.servesArea ? 0 : Infinity)));
 }
 
 export function todaySections(ctx: DealContext & { category: Category }) {

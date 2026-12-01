@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { CheckIcon, InfoIcon, PhoneIcon, WarningIcon } from '../components/Icons';
 import { ReportPanel } from '../components/ReportPanel';
+import { BusinessDetail } from './BusinessDetail';
 import { Button, SampleBanner, s as ui } from '../components/ui';
 import { brandById, offerById, storeById } from '../data/sample';
 import { eligibility } from '../domain/eligibility';
@@ -30,6 +31,11 @@ function BackLink() {
 }
 
 export function DealDetailScreen({ offerId, storeId }: { offerId: string; storeId: string }) {
+  if (storeId === 'area' || storeId === 'store') return <BusinessDetail listingId={offerId} kind={storeId} />;
+  return <CatalogDetail offerId={offerId} storeId={storeId} />;
+}
+
+function CatalogDetail({ offerId, storeId }: { offerId: string; storeId: string }) {
   const { bracket, held, reports, now } = useAppState();
   const offer = offerById(offerId);
   const online = storeId === 'online';

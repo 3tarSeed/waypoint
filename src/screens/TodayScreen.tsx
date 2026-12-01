@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DealCard } from '../components/DealCard';
 import { PinIcon } from '../components/Icons';
@@ -7,6 +7,7 @@ import { Button, SampleBanner, SectionHeading, Wordmark, s as ui } from '../comp
 import { todaySections } from '../domain/today';
 import type { AgeBracket, Category, Membership } from '../domain/types';
 import { useAppState } from '../state/AppState';
+import { useListings } from '../state/ListingsSource';
 import { colors, fonts } from '../theme';
 
 const FILTERS: { label: string; value: Category }[] = [
@@ -107,8 +108,9 @@ function DemoProfile() {
 
 export function TodayScreen() {
   const { zip, bracket, held, reports, now } = useAppState();
+  const { listings, refresh } = useListings();
   const [category, setCategory] = useState<Category>('local');
-  const t = todaySections({ zip, bracket, held, reports, now, category });
+  const t = todaySections({ zip, bracket, held, reports, now, category, listings });
   const noneNearby = t.reportedWorking.length === 0 && t.callToConfirm.length === 0;
   const showEmpty = category === 'local' && !t.hasConfirmedNearby;
   const emptyText = !noneNearby
@@ -119,7 +121,7 @@ export function TodayScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ivory }}>
-      <ScrollView testID="today-scroll" contentContainerStyle={st.content} keyboardShouldPersistTaps="handled">
+      <ScrollView testID="today-scroll" contentContainerStyle={st.content} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} />}>
         <Wordmark />
         <SampleBanner text="Sample data: these businesses and offers are fictional." />
         <ZipBar />

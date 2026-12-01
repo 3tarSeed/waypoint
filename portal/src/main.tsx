@@ -2,7 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { MemoryListingRepo } from '../../shared/listings/memoryRepo';
 import { App } from './App';
 import { DemoAuth } from './auth';
-import { HttpListingRepo } from './httpRepo';
+import { HttpListingRepo } from '../../shared/listings/httpRepo';
 import './theme.css';
 
 // Walkthrough: point at the demo memory API on the same computer (port 8787). Without it, listings live only in this tab.

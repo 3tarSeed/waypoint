@@ -5,5 +5,9 @@
     "types": [
       "jest"
     ]
-  }
+  },
+  "exclude": [
+    "portal",
+    "node_modules"
+  ]
 }

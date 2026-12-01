@@ -1,6 +1,6 @@
-import type { ListingRepo } from '../../shared/listings/repo';
-import { NotOwnerError } from '../../shared/listings/repo';
-import type { BusinessListing, ListingInput, PublicListing } from '../../shared/listings/types';
+import type { ListingRepo } from './repo';
+import { NotOwnerError } from './repo';
+import type { BusinessListing, ListingInput, PublicListing } from './types';
 
 /** Talks to the demo memory API (demo-server). Used only for the walkthrough before Supabase is turned on. */
 export class HttpListingRepo implements ListingRepo {
