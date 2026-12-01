@@ -15,14 +15,14 @@ export function evidenceFor(row: DealRow): { text: string; tone: 'good' | 'neutr
 }
 
 export function claimLineFor(row: DealRow): string {
-  if (row.store && row.status !== 'reported_working' && row.offer.participation === 'unknown') return 'Ask before you pay.';
+  if (row.store && (row.status === 'disputed' || (row.status !== 'reported_working' && row.offer.participation === 'unknown'))) return 'Ask before you pay.';
   return row.offer.howToClaim;
 }
 
 export function DealCard({ row }: { row: DealRow }) {
   const router = useRouter();
   const ev = evidenceFor(row);
-  const place = row.store ? `${row.store.city} · ${row.miles!.toFixed(1)} miles` : 'Nationwide';
+  const place = row.store ? `${row.store.city} · ${row.miles!.toFixed(1)} mi` : 'Nationwide';
   const who = row.eligibility.kind === 'check' ? row.eligibility.label : `Ages ${row.offer.minAge}+`;
   const color = ev.tone === 'good' ? colors.green : ev.tone === 'warn' ? colors.warning : colors.muted;
   return (
@@ -32,7 +32,7 @@ export function DealCard({ row }: { row: DealRow }) {
       onPress={() => router.push(dealHref(row) as never)}
       style={({ pressed }) => [st.card, pressed && { opacity: 0.85 }]}
     >
-      <Text style={st.savings}>{row.offer.savings}</Text>
+      <Text maxFontSizeMultiplier={1.8} style={st.savings}>{row.offer.savings}</Text>
       <Text style={st.meta}>
         {row.brand.name} · {place}
       </Text>

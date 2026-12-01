@@ -72,8 +72,8 @@ export function DealDetailScreen({ offerId, storeId }: { offerId: string; storeI
         )}
 
         <View style={{ gap: 4 }}>
-          <Text accessibilityRole="header" style={st.h1}>{offer.savings}</Text>
-          <Text style={st.brand}>{brand.name}</Text>
+          <Text accessibilityRole="header" maxFontSizeMultiplier={2} style={st.h1}>{offer.savings}</Text>
+          <Text maxFontSizeMultiplier={2} style={st.brand}>{brand.name}</Text>
           <Text style={ui.body}>{store ? `${store.city}, ${store.state}` : 'Nationwide · online or by phone'}</Text>
         </View>
 
@@ -120,7 +120,7 @@ export function DealDetailScreen({ offerId, storeId }: { offerId: string; storeI
           )}
           <View style={{ gap: 4 }}>
             <Text style={st.evTitle}>Listed by the company</Text>
-            <Text style={ui.body}>{`Checked ${offer.sourceCheckedAt}.`}</Text>
+            <Text style={ui.body}>{`Checked ${day(Date.parse(`${offer.sourceCheckedAt}T17:00:00Z`))}.`}</Text>
           </View>
         </View>
 

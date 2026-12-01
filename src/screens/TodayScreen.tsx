@@ -132,7 +132,7 @@ export function TodayScreen() {
 
         {showEmpty && (
           <View style={st.notice}>
-            <Text accessibilityRole="header" style={st.noticeTitle}>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={2} style={st.noticeTitle}>
               We haven't confirmed any nearby deals yet.
             </Text>
             <Text style={ui.body}>{emptyText}</Text>

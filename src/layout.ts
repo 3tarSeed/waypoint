@@ -4,3 +4,8 @@ export function tabBarHeight(fontScale: number, bottomInset: number): number {
   const lines = fontScale > 1.6 ? 2 : 1;
   return Math.round(Math.max(56, 24 + label * lines)) + bottomInset;
 }
+
+/** Icons grow with the phone's text size (1x–3x) so they stay legible next to large text. */
+export function scaledIcon(base: number, fontScale: number): number {
+  return Math.round(base * Math.min(3, Math.max(1, fontScale)));
+}

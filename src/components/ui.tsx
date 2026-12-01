@@ -7,7 +7,7 @@ export function Wordmark() {
   return (
     <View style={s.wordmark} accessibilityRole="header">
       <CompassLogo />
-      <Text style={s.wordmarkText}>Waypoint</Text>
+      <Text maxFontSizeMultiplier={2} style={s.wordmarkText}>Waypoint</Text>
     </View>
   );
 }
@@ -15,7 +15,7 @@ export function Wordmark() {
 export function SectionHeading({ children }: { children: string }) {
   return (
     <View style={s.section}>
-      <Text accessibilityRole="header" style={s.sectionText}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={2} style={s.sectionText}>
         {children}
       </Text>
       <View style={s.rule} />

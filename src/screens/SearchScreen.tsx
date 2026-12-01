@@ -15,7 +15,7 @@ export function SearchScreen() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ivory }}>
       <ScrollView contentContainerStyle={st.content} keyboardShouldPersistTaps="handled">
-        <Text accessibilityRole="header" style={st.h1}>Search</Text>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={2} style={st.h1}>Search</Text>
         <SampleBanner text="Sample data: these businesses and offers are fictional." />
         <TextInput
           accessibilityLabel="Search deals"

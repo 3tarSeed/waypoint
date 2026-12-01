@@ -1,8 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ReportReason } from '../domain/types';
 import { useAppState } from '../state/AppState';
 import { colors, fonts } from '../theme';
+import { useWindowDimensions } from 'react-native';
+import { scaledIcon } from '../layout';
 import { Button } from './ui';
 
 const REASONS: { value: ReportReason; label: string }[] = [
@@ -11,29 +13,23 @@ const REASONS: { value: ReportReason; label: string }[] = [
   { value: 'store_closed', label: 'Store closed' },
   { value: 'other', label: 'Other' },
 ];
-const UNDO_MS = 5000;
 
 export function ReportPanel({ offerId, storeId }: { offerId: string; storeId: string }) {
   const { addReport, undoReport } = useAppState();
+  const dot = scaledIcon(22, useWindowDimensions().fontScale);
   const [mode, setMode] = useState<'ask' | 'reason' | 'done'>('ask');
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [done, setDone] = useState<{ key: string; text: string } | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
-
   const finish = (key: string, text: string) => {
     setDone({ key, text });
-    setMode('done');
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setDone((d) => (d ? { ...d, key: '' } : d)), UNDO_MS);
+    setMode('done'); // Undo stays until the person leaves this screen.
   };
 
   if (mode === 'done' && done) {
     return (
       <View style={st.box} accessibilityLiveRegion="polite">
-        <Text style={st.title}>{done.text}</Text>
-        {done.key !== '' && (
+        <Text maxFontSizeMultiplier={2} style={st.title}>{done.text}</Text>
+        {(
           <Button
             label="Undo"
             variant="secondary"
@@ -52,13 +48,13 @@ export function ReportPanel({ offerId, storeId }: { offerId: string; storeId: st
   if (mode === 'reason') {
     return (
       <View style={st.box}>
-        <Text accessibilityRole="header" style={st.title}>What happened?</Text>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={2} style={st.title}>What happened?</Text>
         <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
           {REASONS.map((r) => {
             const on = reason === r.value;
             return (
               <Pressable key={r.value} accessibilityRole="radio" accessibilityLabel={r.label} accessibilityState={{ checked: on }} onPress={() => setReason(r.value)} style={[st.option, on && st.optionOn]}>
-                <View style={[st.dot, on && st.dotOn]} />
+                <View style={[st.dot, { width: dot, height: dot, borderRadius: dot / 2 }, on && st.dotOn]} />
                 <Text style={st.optionText}>{r.label}</Text>
               </Pressable>
             );
@@ -74,7 +70,7 @@ export function ReportPanel({ offerId, storeId }: { offerId: string; storeId: st
 
   return (
     <View style={st.box}>
-      <Text accessibilityRole="header" style={st.title}>Did it work for you?</Text>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={2} style={st.title}>Did it work for you?</Text>
       <View style={st.row}>
         <Button label="It worked" onPress={() => finish(addReport({ offerId, storeId, outcome: 'worked' }), 'Thanks. This helps others nearby.')} />
         <Button label="It didn't work" variant="secondary" onPress={() => setMode('reason')} />
