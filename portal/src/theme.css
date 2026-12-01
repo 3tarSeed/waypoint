@@ -1,0 +1,28 @@
+:root { --ivory:#FAF7EF; --navy:#142B3A; --muted:#3E5262; --green:#216347; --brass:#AE7B36; --border:#E6DFCC; --sand:#F1ECDD; --warn:#8A2C1D; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ivory); color: var(--navy); font: 1.0625rem/1.5 'Atkinson Hyperlegible', system-ui, sans-serif; }
+.page { max-width: 40rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; }
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.wordmark { display: flex; align-items: center; gap: .5rem; font: 600 1.4rem 'Source Serif 4', Georgia, serif; }
+h1 { font: 600 1.6rem/1.25 'Source Serif 4', Georgia, serif; margin: .75rem 0; }
+h2 { font-size: 1.3rem; margin: 0; }
+.sample { background: #EAF0F4; border-radius: .6rem; padding: .5rem .75rem; font-weight: 700; font-size: .95rem; }
+.card { background: #fff; border: 1px solid var(--border); border-radius: 1rem; padding: 1.1rem; margin: 1rem 0; display: grid; gap: .6rem; }
+.field { display: grid; gap: .3rem; border: 0; padding: 0; margin: 0; }
+label, legend { font-weight: 700; }
+.hint, .muted { color: var(--muted); margin: 0; font-size: .95rem; }
+input[type=text], input[type=tel], input[type=email], input[type=number], textarea {
+  width: 100%; min-height: 3rem; font: inherit; color: var(--navy); padding: .6rem .8rem; border: 1.5px solid var(--navy); border-radius: .7rem; background: #fff; }
+.choice { display: flex; align-items: center; gap: .6rem; min-height: 3rem; font-weight: 400; }
+.choice input { width: 1.4rem; height: 1.4rem; }
+.row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+button { font: 700 1.05rem 'Atkinson Hyperlegible', sans-serif; min-height: 3rem; padding: .5rem 1.2rem; border-radius: 1.5rem; cursor: pointer; max-width: 100%; }
+.primary { background: var(--green); color: #fff; border: 0; }
+.secondary { background: #fff; color: var(--navy); border: 1.5px solid var(--navy); }
+.link { background: none; border: 0; color: var(--green); text-decoration: underline; padding: .5rem; }
+button:disabled { opacity: .5; }
+.savings { font-weight: 700; font-size: 1.3rem; margin: 0; }
+.status { font-weight: 700; margin: 0; }
+.status-live { color: var(--green); }
+.status-blocked { color: var(--warn); }
+.error { color: var(--warn); font-weight: 700; margin: 0; }

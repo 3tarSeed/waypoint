@@ -1,0 +1,108 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryListingRepo } from '../../../shared/listings/memoryRepo';
+import { App } from '../App';
+import { DemoAuth } from '../auth';
+
+function setup() {
+  const repo = new MemoryListingRepo();
+  const auth = new DemoAuth();
+  render(<App repo={repo} auth={auth} />);
+  return { repo, user: userEvent.setup() };
+}
+
+async function signIn(user: ReturnType<typeof userEvent.setup>, email = 'owner@sample-handyman.test') {
+  await user.type(screen.getByLabelText('Email'), email);
+  await user.click(screen.getByRole('button', { name: 'Continue' }));
+}
+
+async function fillHandyman(user: ReturnType<typeof userEvent.setup>, street = '12 Sample Ct') {
+  await user.click(screen.getByRole('button', { name: 'Add a listing' }));
+  const t = async (label: string, v: string) => { await user.clear(screen.getByLabelText(label)); await user.type(screen.getByLabelText(label), v); };
+  await t('Business name', 'Sample Handyman Service');
+  await t('Phone', '(301) 555-0188');
+  await t('Street address', street);
+  await t('City', 'Rockville');
+  await t('State', 'MD');
+  await t('ZIP code', '20850');
+  await user.click(screen.getByLabelText('We come to you'));
+  await t('Category', 'Home repair');
+  await t('Product or service', 'Small home repairs');
+  await t('Senior discount', '15% off labor');
+  await t('Minimum age', '62');
+  await t('When it applies', 'Weekdays');
+  await t('How to claim it', 'Mention Waypoint when you book.');
+  await t('ZIP codes you serve', '20850, 20877');
+}
+
+describe('Business portal', () => {
+  it('shows the sample-data notice and asks a business to sign in', async () => {
+    setup();
+    expect(screen.getByText(/Sample data/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Email')).toBeInTheDocument();
+  });
+
+  it('publishes a comes-to-you listing that goes live', async () => {
+    const { repo, user } = setup();
+    await signIn(user);
+    await fillHandyman(user);
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    const row = await screen.findByTestId(/^listing-/);
+    expect(within(row).getByText('Sample Handyman Service')).toBeInTheDocument();
+    expect(within(row).getByText('Live')).toBeInTheDocument();
+    expect((await repo.liveListings()).map((l) => l.name)).toEqual(['Sample Handyman Service']);
+  });
+
+  it('explains why a listing is not live', async () => {
+    const { user } = setup();
+    await signIn(user);
+    await fillHandyman(user, 'PO Box 9');
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    expect(await screen.findByText('Not live: Use a street address, not a P.O. box.')).toBeInTheDocument();
+  });
+
+  it('pauses and resumes', async () => {
+    const { repo, user } = setup();
+    await signIn(user);
+    await fillHandyman(user);
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    await user.click(await screen.findByRole('button', { name: 'Pause' }));
+    expect(await screen.findByText('Paused')).toBeInTheDocument();
+    expect(await repo.liveListings()).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: 'Resume' }));
+    expect(await screen.findByText('Live')).toBeInTheDocument();
+  });
+
+  it('edits a live listing and the change is what shoppers get', async () => {
+    const { repo, user } = setup();
+    await signIn(user);
+    await fillHandyman(user);
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    await user.clear(screen.getByLabelText('Senior discount'));
+    await user.type(screen.getByLabelText('Senior discount'), '20% off labor');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText('Live')).toBeInTheDocument();
+    expect((await repo.liveListings())[0].savings).toBe('20% off labor');
+  });
+
+  it('flags ZIP entries that are not ZIP codes', async () => {
+    const { user } = setup();
+    await signIn(user);
+    await user.click(screen.getByRole('button', { name: 'Add a listing' }));
+    await user.click(screen.getByLabelText('We come to you'));
+    await user.type(screen.getByLabelText('ZIP codes you serve'), '20850 abc');
+    expect(screen.getByText('Not a ZIP code: abc')).toBeInTheDocument();
+  });
+
+  it('a second business does not see the first business listings', async () => {
+    const { user } = setup();
+    await signIn(user);
+    await fillHandyman(user);
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    await user.click(await screen.findByRole('button', { name: 'Sign out' }));
+    await signIn(user, 'owner@other.test');
+    expect(screen.queryByText('Sample Handyman Service')).not.toBeInTheDocument();
+    expect(screen.getByText('You have no listings yet.')).toBeInTheDocument();
+  });
+});
