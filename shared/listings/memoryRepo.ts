@@ -1,6 +1,6 @@
 import { checkedStatus } from './lifecycle';
 import { NotOwnerError, type ListingRepo } from './repo';
-import { toPublic, type BusinessListing, type ListingInput, type PublicListing } from './types';
+import { pickInput, toPublic, type BusinessListing, type ListingInput, type PublicListing } from './types';
 
 export class MemoryListingRepo implements ListingRepo {
   private rows = new Map<string, BusinessListing>();
@@ -20,11 +20,12 @@ export class MemoryListingRepo implements ListingRepo {
 
   async create(ownerId: string, input: ListingInput) {
     this.seq += 1;
-    return this.save({ ...input, id: `biz-${this.seq}`, ownerId, status: 'draft', checks: [], updatedAt: '' });
+    return this.save({ ...pickInput(input), id: `biz-${this.seq}`, ownerId, status: 'draft', checks: [], updatedAt: '' });
   }
   async update(ownerId: string, id: string, input: ListingInput) {
-    const l = { ...this.own(ownerId, id), ...input };
-    if (l.status === 'live') Object.assign(l, checkedStatus(l));
+    // Only listing fields can change; live and blocked listings are re-checked (a fix puts a blocked one live).
+    const l = { ...this.own(ownerId, id), ...pickInput(input) };
+    if (l.status === 'live' || l.status === 'blocked') Object.assign(l, checkedStatus(l));
     return this.save(l);
   }
   async publish(ownerId: string, id: string) {

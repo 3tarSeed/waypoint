@@ -20,6 +20,18 @@ export interface ListingInput {
   servedZips: string[];
 }
 
+export const INPUT_KEYS = [
+  'name', 'phone', 'street', 'city', 'state', 'zip', 'kind', 'category', 'product', 'savings', 'minAge', 'when', 'howToClaim', 'servedZips',
+] as const satisfies readonly (keyof ListingInput)[];
+
+/** Only the fields a business may write. Anything else in a request (id, owner, status, checks) is dropped. */
+export function pickInput<T extends Partial<ListingInput>>(x: T): T extends ListingInput ? ListingInput : Partial<ListingInput> {
+  const src = x as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const k of INPUT_KEYS) if (src[k] !== undefined) out[k] = src[k];
+  return out as never;
+}
+
 export interface BusinessListing extends ListingInput {
   id: string;
   ownerId: string;

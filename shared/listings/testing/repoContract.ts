@@ -58,6 +58,27 @@ export function runRepoContract(name: string, makeRepo: () => Promise<ListingRep
       expect(await liveIds()).not.toContain(d.id);
     });
 
+    it('fixing a blocked listing re-checks it and puts it live', async () => {
+      const d = await repo.create('owner-a', { ...sampleInput, street: 'PO Box 9' });
+      expect((await repo.publish('owner-a', d.id)).status).toBe('blocked');
+      expect((await repo.update('owner-a', d.id, sampleInput)).status).toBe('live');
+      expect(await liveIds()).toContain(d.id);
+    });
+
+    it('ignores anything in an edit that is not a listing field', async () => {
+      const mine = (await repo.create('owner-a', sampleInput)).ownerId;
+      const d = await repo.create('owner-a', { ...sampleInput, street: 'PO Box 9', status: 'live', ownerId: 'owner-b', id: 'x' } as never);
+      expect(d.status).toBe('draft');
+      expect(d.ownerId).toBe(mine);
+      expect(d.id).not.toBe('x');
+      const u = await repo.update('owner-a', d.id, { ...sampleInput, street: 'PO Box 9', status: 'live', ownerId: 'owner-b', id: 'y', checks: [] } as never);
+      expect(u.status).toBe('draft');
+      expect(u.ownerId).toBe(mine);
+      expect(u.id).toBe(d.id);
+      expect(await liveIds()).not.toContain(d.id);
+      expect((await repo.listMine('owner-b')).map((l) => l.id)).not.toContain(d.id);
+    });
+
     it('shoppers never get private fields', async () => {
       const d = await repo.create('owner-a', sampleInput);
       await repo.publish('owner-a', d.id);

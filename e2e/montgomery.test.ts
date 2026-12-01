@@ -50,4 +50,16 @@ describe('Montgomery County end to end (portal and app sharing the demo backend 
     expect(pub.ownerId).toBeUndefined();
     expect(pub.street).toBeNull();
   });
+
+  it('a request that tries to set status, owner or id directly changes none of them', async () => {
+    const base = (business as unknown as { base: string }).base;
+    const post = (path: string, owner: string, body: unknown) =>
+      fetch(`${base}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-owner': owner }, body: JSON.stringify(body) }).then((r) => r.json());
+    const bad = { ...SAMPLE_HANDYMAN, street: 'PO Box 9', status: 'live', ownerId: 'someone-else', id: 'hijack' };
+    const d = await post('/listings', 'owner@sneaky.test', bad);
+    expect(d.status).toBe('draft');
+    const u = await post(`/listings/${d.id}`, 'owner@sneaky.test', bad);
+    expect(u).toMatchObject({ id: d.id, status: 'draft', ownerId: 'owner@sneaky.test' });
+    expect((await shopper.liveListings()).map((l) => l.id)).not.toContain(d.id);
+  });
 });

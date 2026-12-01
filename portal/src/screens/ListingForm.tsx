@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ListingRepo } from '../../../shared/listings/repo';
-import type { BusinessListing, ListingInput, ListingKind } from '../../../shared/listings/types';
+import { INPUT_KEYS, type BusinessListing, type ListingInput, type ListingKind } from '../../../shared/listings/types';
 import { parseZips } from '../../../shared/listings/zips';
 
 const EMPTY: ListingInput = {
@@ -24,21 +24,31 @@ function Field({ id, label, value, onChange, type = 'text', hint }: { id: string
 }
 
 export function ListingForm({ repo, ownerId, editing, onDone }: { repo: ListingRepo; ownerId: string; editing: BusinessListing | null; onDone(): void }) {
-  const [f, setF] = useState<ListingInput>(editing ?? EMPTY);
+  // Keep only the listing's own fields, so a save never echoes back a stale status, owner or id.
+  const [f, setF] = useState<ListingInput>(() =>
+    editing ? (Object.fromEntries(INPUT_KEYS.map((k) => [k, editing[k]])) as unknown as ListingInput) : EMPTY);
   const [zipText, setZipText] = useState((editing?.servedZips ?? []).join(', '));
   const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
   const set = <K extends keyof ListingInput>(k: K) => (v: ListingInput[K]) => setF((x) => ({ ...x, [k]: v }));
   const parsed = parseZips(zipText);
   const input = (): ListingInput => ({ ...f, servedZips: f.kind === 'storefront' ? [] : parsed.zips });
 
   const submit = async (publish: boolean) => {
     setSaving(true);
-    if (editing) await repo.update(ownerId, editing.id, input());
-    else {
-      const created = await repo.create(ownerId, input());
-      if (publish) await repo.publish(ownerId, created.id);
+    setFailed(false);
+    try {
+      if (editing) await repo.update(ownerId, editing.id, input());
+      else {
+        const created = await repo.create(ownerId, input());
+        if (publish) await repo.publish(ownerId, created.id);
+      }
+    } catch {
+      setFailed(true);
+      return;
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
     onDone();
   };
 
@@ -74,6 +84,7 @@ export function ListingForm({ repo, ownerId, editing, onDone }: { repo: ListingR
           {parsed.rejected.length > 0 && <p className="error">Not a ZIP code: {parsed.rejected.join(', ')}</p>}
         </div>
       )}
+      {failed && <p className="error" role="alert">Couldn't save. Check your connection and try again.</p>}
       <div className="row">
         {editing ? (
           <button className="primary" type="button" disabled={saving} onClick={() => submit(false)}>Save changes</button>

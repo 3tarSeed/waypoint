@@ -77,15 +77,18 @@ begin
   );
 end $$;
 
-create function public.checks_pass(c jsonb) returns boolean language sql immutable as
+create function public.checks_pass(c jsonb) returns boolean language sql immutable set search_path = public as
   $$ select not exists (select 1 from jsonb_array_elements(c) e where (e->>'ok')::boolean is not true) $$;
 
--- Owner edits to a live listing are re-checked; a failure takes it down.
+-- Checks run at write time, on the row as written:
+--  * anything becoming or staying live is re-checked, so nothing goes live without passing
+--    (this also closes the publish/edit race: the check sees the latest values, under the row lock);
+--  * an edit to a blocked listing is re-checked, so fixing the problem puts it live.
 create function public.recheck_live_edit() returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  if old.status = 'live' and new.status = 'live' then
+  if new.status = 'live' or (old.status = 'blocked' and new.status = 'blocked') then
     new.checks := listing_checks(new);
-    if not checks_pass(new.checks) then new.status := 'blocked'; end if;
+    new.status := case when checks_pass(new.checks) then 'live' else 'blocked' end;
   end if;
   new.updated_at := now();
   return new;
@@ -133,7 +136,7 @@ begin
 end $$;
 
 revoke all on function public.own_listing(uuid), public.publish_listing(uuid), public.pause_listing(uuid), public.resume_listing(uuid),
-  public.listing_checks(public.business_listings) from public, anon;
+  public.listing_checks(public.business_listings) from public, anon, authenticated;
 grant execute on function public.publish_listing(uuid), public.pause_listing(uuid), public.resume_listing(uuid) to authenticated;
 
 -- What shoppers read. Owned by the migration role, so it reads live rows regardless of row-level security,
@@ -145,5 +148,14 @@ create view public.public_listings as
   from public.business_listings
   where status = 'live';
 
+-- Supabase grants all privileges on new public tables, views and functions to anon and authenticated
+-- by default. Take everything back and grant reading only.
+revoke all on public.public_listings from public, anon, authenticated;
 grant select on public.public_listings to anon, authenticated;
+
+alter table public.zip_centroids enable row level security;
+create policy anyone_reads on public.zip_centroids for select to anon, authenticated using (true);
+revoke all on public.zip_centroids from public, anon, authenticated;
 grant select on public.zip_centroids to anon, authenticated;
+
+revoke all on function public.checks_pass(jsonb), public.recheck_live_edit() from public, anon, authenticated;

@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryListingRepo } from '../../../shared/listings/memoryRepo';
@@ -104,5 +105,33 @@ describe('Business portal', () => {
     await signIn(user, 'owner@other.test');
     expect(screen.queryByText('Sample Handyman Service')).not.toBeInTheDocument();
     expect(screen.getByText('You have no listings yet.')).toBeInTheDocument();
+  });
+
+  it('a failed save says so and lets the business try again', async () => {
+    const { repo, user } = setup();
+    await signIn(user);
+    await fillHandyman(user);
+    const realCreate = repo.create.bind(repo);
+    repo.create = vi.fn().mockRejectedValueOnce(new Error('network down')).mockImplementation(realCreate);
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save. Check your connection and try again.");
+    const publish = screen.getByRole('button', { name: 'Publish' });
+    expect(publish).toBeEnabled();
+    await user.click(publish);
+    expect(await screen.findByText('Live')).toBeInTheDocument();
+  });
+
+  it('an edit sends only the listing fields, never the status it was loaded with', async () => {
+    const { repo, user } = setup();
+    await signIn(user);
+    await fillHandyman(user);
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    const spy = vi.spyOn(repo, 'update');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await screen.findByText('Live');
+    const sent = spy.mock.calls[0][2] as unknown as Record<string, unknown>;
+    for (const k of ['id', 'ownerId', 'status', 'checks', 'updatedAt']) expect(sent).not.toHaveProperty(k);
+    expect(sent.savings).toBe('15% off labor');
   });
 });
