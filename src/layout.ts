@@ -1,0 +1,6 @@
+/** Bottom tab bar height that grows with the phone's text size (label ~15pt, two lines allowed at large sizes). */
+export function tabBarHeight(fontScale: number, bottomInset: number): number {
+  const label = 15 * Math.max(1, fontScale) * 1.3;
+  const lines = fontScale > 1.6 ? 2 : 1;
+  return Math.round(Math.max(56, 24 + label * lines)) + bottomInset;
+}

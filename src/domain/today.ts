@@ -54,10 +54,13 @@ export function allRows(ctx: DealContext): DealRow[] {
 }
 
 export function todaySections(ctx: DealContext & { category: Category }) {
-  const rows = allRows(ctx).filter((r) => r.usableToday);
+  const every = allRows(ctx);
+  const rows = every.filter((r) => r.usableToday);
   const nearby = rows.filter((r) => r.store && r.offer.category === ctx.category && r.status !== 'disputed');
   const reportedWorking = nearby.filter((r) => r.status === 'reported_working');
   const callToConfirm = nearby.filter((r) => r.status === 'call_to_confirm');
   const nationwide = rows.filter((r) => !r.store && (ctx.category === 'local' || r.offer.category === ctx.category));
-  return { reportedWorking, callToConfirm, nationwide, hasConfirmedNearby: reportedWorking.length > 0 };
+  // Coverage, not today's availability: any nearby store with recent "worked" reports, any day, any category.
+  const hasConfirmedNearby = every.some((r) => r.store && r.status === 'reported_working');
+  return { reportedWorking, callToConfirm, nationwide, hasConfirmedNearby };
 }

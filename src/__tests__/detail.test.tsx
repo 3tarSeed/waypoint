@@ -48,7 +48,7 @@ describe('Deal detail', () => {
 
   it('disputed: warning first', async () => {
     await open('o-cinema-matinee', 's-cinema-bethesda');
-    expect(screen.getByText("2 people said this store didn't honor it in the last 2 weeks.")).toBeTruthy();
+    expect(screen.getByText("2 people said this store didn't honor it between Nov 22 and Nov 28.")).toBeTruthy();
     const [warn, call, steps] = order('Recent problems at this store', 'Call this store first', 'How to get it');
     expect(warn).toBeGreaterThan(-1);
     expect(warn).toBeLessThan(call);

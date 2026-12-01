@@ -110,10 +110,16 @@ export function TodayScreen() {
   const [category, setCategory] = useState<Category>('local');
   const t = todaySections({ zip, bracket, held, reports, now, category });
   const noneNearby = t.reportedWorking.length === 0 && t.callToConfirm.length === 0;
+  const showEmpty = category === 'local' && !t.hasConfirmedNearby;
+  const emptyText = !noneNearby
+    ? 'The nearby deals below come from the companies themselves. Call before you go, then tell us whether it worked.'
+    : t.nationwide.length > 0
+      ? 'Nothing nearby is listed for today yet. Nationwide offers are below.'
+      : 'Nothing nearby is listed for today yet.';
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ivory }}>
-      <ScrollView contentContainerStyle={st.content}>
+      <ScrollView testID="today-scroll" contentContainerStyle={st.content} keyboardShouldPersistTaps="handled">
         <Wordmark />
         <ZipBar />
         <View style={st.pills}>
@@ -123,16 +129,12 @@ export function TodayScreen() {
         </View>
         <DemoProfile />
 
-        {!t.hasConfirmedNearby && (
+        {showEmpty && (
           <View style={st.notice}>
             <Text accessibilityRole="header" style={st.noticeTitle}>
               We haven't confirmed any nearby deals yet.
             </Text>
-            <Text style={ui.body}>
-              {noneNearby
-                ? 'Nothing nearby is listed for today yet. Nationwide offers are below.'
-                : 'The nearby deals below come from the companies themselves. Call before you go, then tell us whether it worked.'}
-            </Text>
+            <Text style={ui.body}>{emptyText}</Text>
           </View>
         )}
 
@@ -145,7 +147,7 @@ export function TodayScreen() {
         {t.nationwide.length > 0 && <SectionHeading>Nationwide offers</SectionHeading>}
         {t.nationwide.map((r) => <DealCard key={`${r.offer.id}-online`} row={r} />)}
 
-        {!t.hasConfirmedNearby && (
+        {showEmpty && (
           <Button label="Add a deal you know about" variant="secondary" accessibilityHint="Coming in a later version" onPress={() => {}} />
         )}
       </ScrollView>

@@ -7,12 +7,17 @@ import { ReportPanel } from '../components/ReportPanel';
 import { Button, s as ui } from '../components/ui';
 import { brandById, offerById, storeById } from '../data/sample';
 import { eligibility } from '../domain/eligibility';
-import { didntCount, storeStatus, workedCount } from '../domain/evidence';
-import { offerAppliesAtStore } from '../domain/schedule';
+import { disputeFor, storeStatus, workedCount } from '../domain/evidence';
+import { isUsableToday, offerAppliesAtStore } from '../domain/schedule';
 import { useAppState } from '../state/AppState';
 import { colors, fonts } from '../theme';
 
 const people = (n: number) => (n === 1 ? '1 person' : `${n} people`);
+const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' });
+function disputeText(d: { users: Set<string>; from: number; to: number }) {
+  const span = day(d.from) === day(d.to) ? `on ${day(d.to)}` : `between ${day(d.from)} and ${day(d.to)}`;
+  return `${people(d.users.size)} said this store didn't honor it ${span}.`;
+}
 
 function BackLink() {
   const router = useRouter();
@@ -46,6 +51,7 @@ export function DealDetailScreen({ offerId, storeId }: { offerId: string; storeI
   const elig = eligibility(offer, bracket, held);
   const status = store ? storeStatus(offer.id, store.id, reports, now) : null;
   const callFirst = !!store && status !== 'reported_working';
+  const usable = isUsableToday(offer, now, store?.state ?? 'MD');
   const call = () => store && Linking.openURL(`tel:${store.phone}`);
 
   return (
@@ -59,7 +65,7 @@ export function DealDetailScreen({ offerId, storeId }: { offerId: string; storeI
               <WarningIcon />
               <Text style={[st.evTitle, { color: colors.warning }]}>Recent problems at this store</Text>
             </View>
-            <Text style={ui.body}>{`${people(didntCount(offer.id, store!.id, reports, now))} said this store didn't honor it in the last 2 weeks.`}</Text>
+            <Text style={ui.body}>{disputeText(disputeFor(offer.id, store!.id, reports, now)!)}</Text>
           </View>
         )}
 
@@ -88,7 +94,7 @@ export function DealDetailScreen({ offerId, storeId }: { offerId: string; storeI
           <Text style={st.label}>How to get it</Text>
           {offer.claimSteps.map((step, i) => (
             <View key={step} style={st.step}>
-              <View style={st.num}><Text style={st.numText}>{i + 1}</Text></View>
+              <View testID="step-num" style={st.num}><Text style={st.numText}>{i + 1}</Text></View>
               <Text style={st.stepText}>{step}</Text>
             </View>
           ))}
@@ -118,6 +124,7 @@ export function DealDetailScreen({ offerId, storeId }: { offerId: string; storeI
 
         <View style={{ gap: 8 }}>
           <Text style={ui.body}><Text style={st.dt}>When  </Text>{offer.when}</Text>
+          {!usable && <Text style={[ui.body, { fontFamily: fonts.bold, color: colors.navy }]}>Not available today</Text>}
           <Text style={ui.body}><Text style={st.dt}>Limits  </Text>{offer.limits}</Text>
           {store && <Text style={ui.body}><Text style={st.dt}>Where  </Text>{`${store.address}, ${store.city}, ${store.state}`}</Text>}
         </View>
@@ -150,7 +157,7 @@ const st = StyleSheet.create({
   chipText: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 23 },
   card: { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 16, padding: 18, gap: 14 },
   step: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  num: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+  num: { minWidth: 30, minHeight: 30, paddingHorizontal: 6, borderRadius: 999, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
   numText: { fontFamily: fonts.bold, fontSize: 16, color: colors.ivory },
   stepText: { fontFamily: fonts.body, fontSize: 18, lineHeight: 25, color: colors.navy, flexShrink: 1 },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },

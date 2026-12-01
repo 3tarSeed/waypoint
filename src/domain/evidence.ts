@@ -16,28 +16,57 @@ export function latestReports(reports: Report[]): Report[] {
   return [...byKey.values()];
 }
 
-/** Latest moment (<= now) at which ≥2 distinct users reported "didn't work" within 14 days. */
-function disputedAt(rs: Report[], now: number): { at: number; users: Set<string> } | null {
-  const didnt = rs.filter((r) => r.outcome === 'didnt' && t(r.at) <= now).sort((a, b) => t(a.at) - t(b.at));
-  let found: { at: number; users: Set<string> } | null = null;
-  for (const d of didnt) {
-    const users = new Set(didnt.filter((x) => t(x.at) <= t(d.at) && t(d.at) - t(x.at) <= DISPUTE_WINDOW).map((x) => x.userId));
-    if (users.size >= 2) found = { at: t(d.at), users };
+export type Dispute = { at: number; users: Set<string>; from: number; to: number };
+
+/**
+ * Walk reports in time order. A dispute starts when ≥2 distinct users report "didn't work"
+ * within 14 days, counting only reports after the last restore. It ends (restore) when, after
+ * the dispute began, ≥2 other users or 1 trusted other user report "worked".
+ * Returns the dispute in force at `now`, or null.
+ */
+export function activeDispute(rs: Report[], now: number): Dispute | null {
+  const events = rs.filter((r) => t(r.at) <= now).sort((a, b) => t(a.at) - t(b.at));
+  let restoredAt = -Infinity;
+  let dispute: Dispute | null = null;
+  for (const e of events) {
+    if (e.outcome === 'didnt') {
+      const window = events.filter(
+        (x) => x.outcome === 'didnt' && t(x.at) > restoredAt && t(x.at) <= t(e.at) && t(e.at) - t(x.at) <= DISPUTE_WINDOW,
+      );
+      const users = new Set(window.map((x) => x.userId));
+      if (users.size >= 2) {
+        const times = window.map((x) => t(x.at));
+        if (dispute) {
+          window.forEach((x) => dispute!.users.add(x.userId));
+          dispute.to = t(e.at);
+        } else {
+          dispute = { at: t(e.at), users, from: Math.min(...times), to: t(e.at) };
+        }
+      }
+    } else if (dispute) {
+      const fresh = events.filter(
+        (x) => x.outcome === 'worked' && t(x.at) > dispute!.at && t(x.at) <= t(e.at) && !dispute!.users.has(x.userId),
+      );
+      if (fresh.some((x) => x.trusted) || new Set(fresh.map((x) => x.userId)).size >= 2) {
+        dispute = null;
+        restoredAt = t(e.at);
+      }
+    }
   }
-  return found;
+  return dispute;
 }
 
 export function storeStatus(offerId: string, storeId: string, reports: Report[], nowIso: string): StoreStatus {
   const now = t(nowIso);
   const rs = latestReports(reports.filter((r) => r.offerId === offerId && r.storeId === storeId));
-  const dispute = disputedAt(rs, now);
-  if (dispute) {
-    const fresh = rs.filter((r) => r.outcome === 'worked' && t(r.at) > dispute.at && t(r.at) <= now && !dispute.users.has(r.userId));
-    const restored = fresh.some((r) => r.trusted) || new Set(fresh.map((r) => r.userId)).size >= 2;
-    return restored ? 'reported_working' : 'disputed';
-  }
+  if (activeDispute(rs, now)) return 'disputed';
   const recentWorked = rs.some((r) => r.outcome === 'worked' && t(r.at) <= now && now - t(r.at) <= WORKED_WINDOW);
   return recentWorked ? 'reported_working' : 'call_to_confirm';
+}
+
+/** The dispute in force at this store, for display. */
+export function disputeFor(offerId: string, storeId: string, reports: Report[], nowIso: string): Dispute | null {
+  return activeDispute(latestReports(reports.filter((r) => r.offerId === offerId && r.storeId === storeId)), t(nowIso));
 }
 
 /** Count of distinct users who said it worked at this store in the last 30 days. */
@@ -45,13 +74,5 @@ export function workedCount(offerId: string, storeId: string, reports: Report[],
   const now = t(nowIso);
   return latestReports(reports.filter((r) => r.offerId === offerId && r.storeId === storeId)).filter(
     (r) => r.outcome === 'worked' && t(r.at) <= now && now - t(r.at) <= WORKED_WINDOW,
-  ).length;
-}
-
-/** Count of distinct users who said it didn't work at this store in the last 14 days. */
-export function didntCount(offerId: string, storeId: string, reports: Report[], nowIso: string): number {
-  const now = t(nowIso);
-  return latestReports(reports.filter((r) => r.offerId === offerId && r.storeId === storeId)).filter(
-    (r) => r.outcome === 'didnt' && t(r.at) <= now && now - t(r.at) <= DISPUTE_WINDOW,
   ).length;
 }
