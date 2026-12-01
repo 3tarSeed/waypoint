@@ -46,7 +46,7 @@ export interface Offer {
   category: Category;
   sourceUrl: string;
   sourceCheckedAt: string;
-  callScript: string;
+  askScript: string;
 }
 
 export interface Report {

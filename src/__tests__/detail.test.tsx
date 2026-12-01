@@ -36,29 +36,38 @@ describe('Deal detail', () => {
     expect(screen.getByText('3 people said it worked here this month.')).toBeTruthy();
   });
 
-  it('call to confirm: call button and words to say come before the steps', async () => {
+  it('not confirmed here: ask before you pay, what to ask comes before the steps, call is secondary', async () => {
     await open('o-hillside-tuesday', 's-hillside-potomac');
-    const script = 'Does this location offer 15% off groceries on Tuesdays for shoppers 62 and older?';
-    expect(screen.getByRole('button', { name: 'Call this store first' })).toBeTruthy();
-    const [call, words, steps] = order('Call this store first', script, 'How to get it');
-    expect(call).toBeGreaterThan(-1);
-    expect(call).toBeLessThan(steps);
-    expect(words).toBeLessThan(steps);
+    const words = 'Does this location offer 15% off groceries on Tuesdays for shoppers 62 and older?';
+    expect(screen.queryByText('Call this store first')).toBeNull();
+    expect(screen.getByText('Not confirmed at this store yet. Ask before you pay.')).toBeTruthy();
+    const [ask, said, steps, call] = order('Ask before you pay', words, 'How to get it', 'Call (301) 555-0102');
+    expect(ask).toBeGreaterThan(-1);
+    expect(ask).toBeLessThan(steps);
+    expect(said).toBeLessThan(steps);
+    expect(call).toBeGreaterThan(steps);
+    expect(screen.getByRole('button', { name: 'Call (301) 555-0102' })).toBeTruthy();
   });
 
-  it('disputed: warning first', async () => {
+  it('disputed: warning first, then ask before you pay', async () => {
     await open('o-cinema-matinee', 's-cinema-bethesda');
     expect(screen.getByText("2 people said this store didn't honor it between Nov 22 and Nov 28.")).toBeTruthy();
-    const [warn, call, steps] = order('Recent problems at this store', 'Call this store first', 'How to get it');
+    const [warn, ask, steps] = order('Recent problems at this store', 'Ask before you pay', 'How to get it');
     expect(warn).toBeGreaterThan(-1);
-    expect(warn).toBeLessThan(call);
-    expect(call).toBeLessThan(steps);
+    expect(warn).toBeLessThan(ask);
+    expect(ask).toBeLessThan(steps);
+    expect(screen.queryByText('Call this store first')).toBeNull();
+  });
+
+  it('confirmed: call is still available as a secondary action with the number shown', async () => {
+    await open('o-diner-lunch', 's-diner-rockville');
+    expect(screen.getByRole('button', { name: 'Call (301) 555-0101' })).toBeTruthy();
   });
 
   it('nationwide: booking action, no store actions or local evidence', async () => {
     await open('o-rail-fares', 'online');
     expect(screen.getByRole('button', { name: 'View booking options' })).toBeTruthy();
-    expect(screen.queryByText('Call this store first')).toBeNull();
+    expect(screen.queryByText(/^Call/)).toBeNull();
     expect(screen.queryByText('Directions')).toBeNull();
     expect(screen.queryByText(/Reported working/)).toBeNull();
     expect(screen.getByText(/Listed by the company/)).toBeTruthy();

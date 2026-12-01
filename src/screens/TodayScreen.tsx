@@ -112,7 +112,7 @@ export function TodayScreen() {
   const noneNearby = t.reportedWorking.length === 0 && t.callToConfirm.length === 0;
   const showEmpty = category === 'local' && !t.hasConfirmedNearby;
   const emptyText = !noneNearby
-    ? 'The nearby deals below come from the companies themselves. Call before you go, then tell us whether it worked.'
+    ? 'The nearby deals below come from the companies themselves. Ask before you pay, then tell us whether it worked.'
     : t.nationwide.length > 0
       ? 'Nothing nearby is listed for today yet. Nationwide offers are below.'
       : 'Nothing nearby is listed for today yet.';
@@ -141,7 +141,7 @@ export function TodayScreen() {
         {t.reportedWorking.length > 0 && <SectionHeading>Reported working nearby</SectionHeading>}
         {t.reportedWorking.map((r) => <DealCard key={`${r.offer.id}-${r.store!.id}`} row={r} />)}
 
-        {t.callToConfirm.length > 0 && <SectionHeading>Call to confirm</SectionHeading>}
+        {t.callToConfirm.length > 0 && <SectionHeading>Not confirmed here yet</SectionHeading>}
         {t.callToConfirm.map((r) => <DealCard key={`${r.offer.id}-${r.store!.id}`} row={r} />)}
 
         {t.nationwide.length > 0 && <SectionHeading>Nationwide offers</SectionHeading>}

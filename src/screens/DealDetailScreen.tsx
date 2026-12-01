@@ -12,6 +12,7 @@ import { isUsableToday, offerAppliesAtStore } from '../domain/schedule';
 import { useAppState } from '../state/AppState';
 import { colors, fonts } from '../theme';
 
+const phone = (p: string) => p.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3');
 const people = (n: number) => (n === 1 ? '1 person' : `${n} people`);
 const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' });
 function disputeText(d: { users: Set<string>; from: number; to: number }) {
@@ -50,7 +51,7 @@ export function DealDetailScreen({ offerId, storeId }: { offerId: string; storeI
   const brand = brandById(offer.brandId)!;
   const elig = eligibility(offer, bracket, held);
   const status = store ? storeStatus(offer.id, store.id, reports, now) : null;
-  const callFirst = !!store && status !== 'reported_working';
+  const unconfirmed = !!store && status !== 'reported_working';
   const usable = isUsableToday(offer, now, store?.state ?? 'MD');
   const call = () => store && Linking.openURL(`tel:${store.phone}`);
 
@@ -75,11 +76,11 @@ export function DealDetailScreen({ offerId, storeId }: { offerId: string; storeI
           <Text style={ui.body}>{store ? `${store.city}, ${store.state}` : 'Nationwide · online or by phone'}</Text>
         </View>
 
-        {callFirst && (
-          <View style={{ gap: 8 }}>
-            <Button label="Call this store first" icon={<PhoneIcon />} onPress={call} />
+        {unconfirmed && (
+          <View style={st.ask}>
+            <Text style={st.askTitle}>Not confirmed at this store yet. Ask before you pay.</Text>
             <Text style={st.label}>What to ask</Text>
-            <Text style={st.script}>{`“${offer.callScript}”`}</Text>
+            <Text style={st.script}>{`“${offer.askScript}”`}</Text>
           </View>
         )}
         {online && <Button label="View booking options" onPress={() => Linking.openURL(offer.sourceUrl)} />}
@@ -132,7 +133,7 @@ export function DealDetailScreen({ offerId, storeId }: { offerId: string; storeI
         {store && (
           <View style={st.wrapRow}>
             <Button label="Directions" variant="secondary" onPress={() => Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(`${store.address}, ${store.city}, ${store.state}`)}`)} />
-            {!callFirst && <Button label="Call" variant="secondary" onPress={call} />}
+            <Button label={`Call ${phone(store.phone)}`} variant="secondary" icon={<PhoneIcon color={colors.navy} />} onPress={call} />
           </View>
         )}
 
@@ -150,6 +151,8 @@ const st = StyleSheet.create({
   h1: { fontFamily: fonts.bold, fontSize: 32, lineHeight: 38, color: colors.navy },
   brand: { fontFamily: fonts.serif, fontSize: 22, lineHeight: 28, color: colors.navy },
   label: { fontFamily: fonts.bold, fontSize: 15, letterSpacing: 0.6, textTransform: 'uppercase', color: colors.muted },
+  ask: { gap: 8, backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 16, padding: 16 },
+  askTitle: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 25, color: colors.navy },
   script: { fontFamily: fonts.body, fontSize: 19, lineHeight: 27, color: colors.navy, backgroundColor: colors.sand, borderRadius: 12, padding: 14 },
   chip: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14 },
   chipGood: { backgroundColor: colors.greenTint },

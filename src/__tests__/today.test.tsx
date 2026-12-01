@@ -26,11 +26,12 @@ describe('Today', () => {
     await renderToday();
     expect(screen.getByText('Near 20854')).toBeTruthy();
     expect(screen.getByText('Reported working nearby')).toBeTruthy();
-    expect(screen.getByText('Call to confirm')).toBeTruthy();
+    expect(screen.getByText('Not confirmed here yet')).toBeTruthy();
+    expect(screen.queryByText(/Call/)).toBeNull();
     expect(screen.getByText('Nationwide offers')).toBeTruthy();
     expect(screen.queryByText(/Main Street Cinema/)).toBeNull();
     const hill = screen.getByTestId('card-o-hillside-tuesday-s-hillside-potomac');
-    expect(within(hill).getByText('Call before you go')).toBeTruthy();
+    expect(within(hill).getByText('Ask before you pay.')).toBeTruthy();
     const diner = screen.getByTestId('card-o-diner-lunch-s-diner-rockville');
     expect(within(diner).getByText('Reported working at this location')).toBeTruthy();
   });

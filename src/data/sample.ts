@@ -36,17 +36,17 @@ export const offers: Offer[] = [
     claimSteps: ['Go on a Tuesday between 11 am and 2 pm.', 'Ask for the discount when you order.', 'Have an ID ready in case they ask.'],
     participation: 'all', nationwide: false, category: 'local',
     sourceUrl: 'https://example.com/sample-diner', sourceCheckedAt: '2026-11-28',
-    callScript: 'Do you offer 10% off lunch on Tuesdays for diners 60 and older?',
+    askScript: 'Do you offer 10% off lunch on Tuesdays for diners 60 and older?',
   },
   {
     id: 'o-hillside-tuesday', brandId: 'b-hillside', savings: '15% off groceries', minAge: 62, memberships: [],
     when: 'Tuesdays, all day', schedule: { days: [2] },
     limits: 'Excludes alcohol, gift cards and pharmacy.',
     howToClaim: 'Show your ID at the register.',
-    claimSteps: ['Confirm by phone that this store takes part.', 'Shop on a Tuesday.', 'Show your ID at the register.'],
+    claimSteps: ['Shop on a Tuesday.', 'Before you pay, ask if this store gives the 62+ discount.', 'Show your ID at the register.'],
     participation: 'unknown', nationwide: false, category: 'local',
     sourceUrl: 'https://example.com/hillside-market', sourceCheckedAt: '2026-11-30',
-    callScript: 'Does this location offer 15% off groceries on Tuesdays for shoppers 62 and older?',
+    askScript: 'Does this location offer 15% off groceries on Tuesdays for shoppers 62 and older?',
   },
   {
     id: 'o-cinema-matinee', brandId: 'b-cinema', savings: '$3 off movie tickets', minAge: 60, memberships: [],
@@ -56,7 +56,7 @@ export const offers: Offer[] = [
     claimSteps: ['Pick a show that starts before 6 pm.', 'Ask for the 60+ ticket at the box office.'],
     participation: 'all', nationwide: false, category: 'local',
     sourceUrl: 'https://example.com/main-street-cinema', sourceCheckedAt: '2026-11-25',
-    callScript: 'Do you offer $3 off tickets for shows before 6 pm for moviegoers 60 and older?',
+    askScript: 'Do you offer $3 off tickets for shows before 6 pm for moviegoers 60 and older?',
   },
   {
     id: 'o-pharmacy-aarp', brandId: 'b-pharmacy', savings: '20% off store-brand items', minAge: 50, memberships: ['AARP'],
@@ -66,7 +66,7 @@ export const offers: Offer[] = [
     claimSteps: ['Bring your AARP card.', 'Show your AARP card at the register.'],
     participation: 'named', namedStoreIds: ['s-pharmacy-potomac'], nationwide: false, category: 'local',
     sourceUrl: 'https://example.com/village-pharmacy', sourceCheckedAt: '2026-11-29',
-    callScript: 'Do you offer 20% off store-brand items for AARP members?',
+    askScript: 'Do you offer 20% off store-brand items for AARP members?',
   },
   {
     id: 'o-fuel-cents', brandId: 'b-fuel', savings: '10¢ off per gallon', minAge: 60, memberships: [],
@@ -76,17 +76,17 @@ export const offers: Offer[] = [
     claimSteps: ['Go inside before you pump.', 'Show the cashier your ID before you pump.'],
     participation: 'all', nationwide: false, category: 'gas',
     sourceUrl: 'https://example.com/ridge-fuel', sourceCheckedAt: '2026-11-27',
-    callScript: 'Do you offer 10 cents off per gallon for drivers 60 and older?',
+    askScript: 'Do you offer 10 cents off per gallon for drivers 60 and older?',
   },
   {
     id: 'o-pancake-breakfast', brandId: 'b-pancake', savings: '10% off breakfast', minAge: 55, memberships: [],
     when: 'Every day, 6 am–2 pm', schedule: { days: EVERY_DAY, startMin: 360, endMin: 840 },
     limits: 'Not valid on holidays.',
     howToClaim: 'Ask for the 55+ discount when you pay.',
-    claimSteps: ['Confirm by phone that this location takes part.', 'Ask for the 55+ discount when you pay.'],
+    claimSteps: ['Order as usual.', 'Before you pay, ask for the 55+ discount.'],
     participation: 'unknown', nationwide: false, category: 'local',
     sourceUrl: 'https://example.com/prairie-pancake', sourceCheckedAt: '2026-11-30',
-    callScript: 'Does this location offer 10% off breakfast for guests 55 and older?',
+    askScript: 'Does this location offer 10% off breakfast for guests 55 and older?',
   },
   {
     id: 'o-rail-fares', brandId: 'b-rail', savings: '10% off train fares', minAge: 65, memberships: [],
@@ -96,7 +96,7 @@ export const offers: Offer[] = [
     claimSteps: ['Open the booking page.', 'Choose the 65+ fare when you book.', 'Bring ID on the train.'],
     participation: 'all', nationwide: true, category: 'travel',
     sourceUrl: 'https://example.com/coastline-rail', sourceCheckedAt: '2026-11-26',
-    callScript: '',
+    askScript: '',
   },
 ];
 

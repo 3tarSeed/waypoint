@@ -15,7 +15,7 @@ export function evidenceFor(row: DealRow): { text: string; tone: 'good' | 'neutr
 }
 
 export function claimLineFor(row: DealRow): string {
-  if (row.store && row.status !== 'reported_working' && row.offer.participation === 'unknown') return 'Call before you go';
+  if (row.store && row.status !== 'reported_working' && row.offer.participation === 'unknown') return 'Ask before you pay.';
   return row.offer.howToClaim;
 }
 

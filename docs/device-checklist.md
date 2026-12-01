@@ -12,10 +12,10 @@ Status of every device check: **PENDING** until someone runs it on a real phone 
 
 ## The flow (do it on each phone, at normal and at largest text)
 
-1. Today at 20854: three sections appear (Reported working nearby, Call to confirm, Nationwide offers). Main Street Cinema is **not** on Today.
+1. Today at 20854: three sections appear (Reported working nearby, Not confirmed here yet, Nationwide offers). Main Street Cinema is **not** on Today.
 2. Tap "Sample Diner": detail shows 10% off lunch, Sample Diner, Rockville. Explain out loud how to claim it.
 3. Tap "It didn't work" → pick a reason → Send report → Undo. The "3 people said it worked" line is unchanged.
-4. Back, tap "Hillside Market": "Call this store first" and the words to say appear before "How to get it".
+4. Back, tap "Hillside Market": "Not confirmed at this store yet. Ask before you pay." and what to ask appear before "How to get it"; the call button with the number is lower down, as a secondary action.
 5. Back, tap "Coastline Rail": "View booking options"; no call, directions, or store evidence.
 6. Demo profile → 60–64: Hillside card says "Check eligibility: 62+". Turn AARP on/off and watch Village Pharmacy.
 7. Search tab → type "cinema": the card shows "Recent problems at this store"; open it, warning is first.

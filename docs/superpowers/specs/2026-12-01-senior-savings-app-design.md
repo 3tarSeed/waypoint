@@ -181,3 +181,7 @@ Apple Developer ($99/yr), Google Play ($25 one-time), Supabase (paid tier at sca
 ## 13. Open questions for Adam
 
 - Apple Developer and Google Play accounts: existing, or to be created, and under which name/company?
+
+## Decision update (Adam, Dec 1): ask at the register, not call first
+
+People won't phone a store before going. Unconfirmed deals now say **"Not confirmed at this store yet. Ask before you pay."** with the words to ask, and the "Not confirmed here yet" section replaces "Call to confirm". The store's phone number stays available as a secondary **"Call (number)"** button on every store's detail screen, never the first action. A refusal at the register is reported with "It didn't work", which is how stores get confirmed. This supersedes earlier "Call before you go" and "Call this store first" wording.
