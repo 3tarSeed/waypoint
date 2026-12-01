@@ -20,27 +20,32 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
     "@react-native/jest-preset": "^0.88.1",
+    "@supabase/supabase-js": "^2.120.0",
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
     "jest": "^30.5.2",
     "jest-expo": "~58.0.16",
     "react-test-renderer": "^19.3.0",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^3.2.7"
   },
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "jest"
+    "test": "jest",
+    "test:db": "vitest run -c vitest.db.config.ts"
   },
   "private": true,
   "jest": {
     "preset": "jest-expo",
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "/.superpowers/"
+      "/.superpowers/",
+      "/db-tests/",
+      "/portal/"
     ],
     "setupFiles": [
       "<rootDir>/jest.setup.ts"
