@@ -114,3 +114,13 @@ Screen layouts, exact ZIP-code limit, which phone/address/business-record provid
 1. **Verification price**, and whether a business gets its money back if the license check fails.
 2. **Which categories must be "License checked" before they can list** (proposed: home repair/contractors, home care, moving, anything medical).
 3. **Low ratings:** do businesses with a low average (e.g., under 2 stars from 5+ Pro members) drop out of Today, like disputed stores, or stay listed with their stars showing?
+
+## 14. Decisions (Adam, Dec 1, approval)
+
+- **Approved:** free business self-listings and the "Serves your area" design.
+- **Both business surfaces stay in the plan,** but the **mobile-friendly web portal is built first**; the in-app business mode comes after, reusing the same backend.
+- **First milestone (end to end, Montgomery County):** one storefront and one mobile (comes-to-you) service.
+  - A business can sign up and publish a deal.
+  - A shopper inside the service area finds it in the app; a shopper outside the area does not.
+  - The business can edit the deal and pause it (paused deals disappear from the app; resuming brings them back).
+- Paid verification, required-license categories, and star ratings are later milestones; §13's questions can wait until then.
