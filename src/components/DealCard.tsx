@@ -1,0 +1,59 @@
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import type { DealRow } from '../domain/today';
+import { colors, fonts } from '../theme';
+import { CheckIcon, InfoIcon, WarningIcon } from './Icons';
+
+export const dealHref = (row: DealRow) => `/deal/${row.offer.id}/${row.store?.id ?? 'online'}`;
+
+export function evidenceFor(row: DealRow): { text: string; tone: 'good' | 'neutral' | 'warn' } {
+  if (!row.store) return { text: 'Listed by the company', tone: 'neutral' };
+  if (row.status === 'reported_working') return { text: 'Reported working at this location', tone: 'good' };
+  if (row.status === 'disputed') return { text: 'Recent problems at this store', tone: 'warn' };
+  return { text: 'Listed by the company · not yet reported at this store', tone: 'neutral' };
+}
+
+export function claimLineFor(row: DealRow): string {
+  if (row.store && row.status !== 'reported_working' && row.offer.participation === 'unknown') return 'Call before you go';
+  return row.offer.howToClaim;
+}
+
+export function DealCard({ row }: { row: DealRow }) {
+  const router = useRouter();
+  const ev = evidenceFor(row);
+  const place = row.store ? `${row.store.city} · ${row.miles!.toFixed(1)} miles` : 'Nationwide';
+  const who = row.eligibility.kind === 'check' ? row.eligibility.label : `Ages ${row.offer.minAge}+`;
+  const color = ev.tone === 'good' ? colors.green : ev.tone === 'warn' ? colors.warning : colors.muted;
+  return (
+    <Pressable
+      testID={`card-${row.offer.id}-${row.store?.id ?? 'online'}`}
+      accessibilityRole="link"
+      onPress={() => router.push(dealHref(row) as never)}
+      style={({ pressed }) => [st.card, pressed && { opacity: 0.85 }]}
+    >
+      <Text style={st.savings}>{row.offer.savings}</Text>
+      <Text style={st.meta}>
+        {row.brand.name} · {place}
+      </Text>
+      <Text style={st.meta}>
+        {who} · {row.offer.when}
+      </Text>
+      {!row.usableToday && <Text style={st.meta}>Not available today</Text>}
+      <Text style={st.claim}>{claimLineFor(row)}</Text>
+      <View style={st.evidence}>
+        {ev.tone === 'good' ? <CheckIcon /> : ev.tone === 'warn' ? <WarningIcon /> : <InfoIcon />}
+        <Text style={[st.evidenceText, { color }]}>{ev.text}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+const st = StyleSheet.create({
+  card: { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 16, padding: 18, gap: 6 },
+  savings: { fontFamily: fonts.bold, fontSize: 27, lineHeight: 33, color: colors.navy },
+  meta: { fontFamily: fonts.body, fontSize: 17, lineHeight: 24, color: colors.muted },
+  claim: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 25, color: colors.navy, marginTop: 4 },
+  evidence: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#EFE9DA' },
+  evidenceText: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, flexShrink: 1 },
+});

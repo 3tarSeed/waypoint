@@ -1,0 +1,172 @@
+import React, { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { DealCard } from '../components/DealCard';
+import { PinIcon } from '../components/Icons';
+import { Button, SectionHeading, Wordmark, s as ui } from '../components/ui';
+import { todaySections } from '../domain/today';
+import type { AgeBracket, Category, Membership } from '../domain/types';
+import { useAppState } from '../state/AppState';
+import { colors, fonts } from '../theme';
+
+const FILTERS: { label: string; value: Category }[] = [
+  { label: 'Nearby', value: 'local' },
+  { label: 'Gas', value: 'gas' },
+  { label: 'Travel', value: 'travel' },
+];
+const BRACKETS: { label: string; value: AgeBracket }[] = [
+  { label: '50–54', value: '50-54' },
+  { label: '55–59', value: '55-59' },
+  { label: '60–64', value: '60-64' },
+  { label: '65+', value: '65+' },
+];
+const DEMO_MEMBERSHIPS: Membership[] = ['AARP', 'AAA'];
+
+function Pill({ label, selected, onPress }: { label: string; selected: boolean; onPress(): void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={[st.pill, selected && st.pillOn]}>
+      <Text style={[st.pillText, selected && { color: colors.ivory }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function ZipBar() {
+  const { zip, setZip } = useAppState();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(zip);
+  if (editing) {
+    return (
+      <View style={st.zipRow}>
+        <TextInput
+          accessibilityLabel="ZIP code"
+          value={draft}
+          onChangeText={(t) => setDraft(t.replace(/\D/g, '').slice(0, 5))}
+          keyboardType="number-pad"
+          maxLength={5}
+          style={st.zipInput}
+        />
+        <Button
+          label="Done"
+          disabled={draft.length !== 5}
+          onPress={() => {
+            setZip(draft);
+            setEditing(false);
+          }}
+          style={{ flexGrow: 0 }}
+        />
+      </View>
+    );
+  }
+  return (
+    <View style={st.zipRow}>
+      <View style={st.zipLabel}>
+        <PinIcon />
+        <Text style={st.zipText}>{`Near ${zip}`}</Text>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Change ZIP" onPress={() => { setDraft(zip); setEditing(true); }} style={st.linkBtn}>
+        <Text style={st.linkText}>Change</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function DemoProfile() {
+  const { bracket, setBracket, held, toggleMembership } = useAppState();
+  const [open, setOpen] = useState(false);
+  const summary = `${BRACKETS.find((b) => b.value === bracket)!.label} · ${held.length ? held.join(', ') : 'no memberships'}`;
+  return (
+    <View style={st.demo}>
+      <View style={st.zipRow}>
+        <Text style={st.demoText}>{`Demo profile (prototype only): ${summary}`}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Change demo profile" onPress={() => setOpen(!open)} style={st.linkBtn}>
+          <Text style={st.linkText}>{open ? 'Close' : 'Change'}</Text>
+        </Pressable>
+      </View>
+      {open && (
+        <View style={{ gap: 10 }}>
+          <View style={st.pills}>
+            {BRACKETS.map((b) => (
+              <Pill key={b.value} label={b.label} selected={bracket === b.value} onPress={() => setBracket(b.value)} />
+            ))}
+          </View>
+          <View style={st.pills}>
+            {DEMO_MEMBERSHIPS.map((m) => {
+              const on = held.includes(m);
+              return (
+                <Pressable key={m} accessibilityRole="switch" accessibilityLabel={`${m} member`} accessibilityState={{ checked: on }} onPress={() => toggleMembership(m)} style={[st.pill, on && st.pillOn]}>
+                  <Text style={[st.pillText, on && { color: colors.ivory }]}>{`${m} member${on ? ' ✓' : ''}`}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      )}
+    </View>
+  );
+}
+
+export function TodayScreen() {
+  const { zip, bracket, held, reports, now } = useAppState();
+  const [category, setCategory] = useState<Category>('local');
+  const t = todaySections({ zip, bracket, held, reports, now, category });
+  const noneNearby = t.reportedWorking.length === 0 && t.callToConfirm.length === 0;
+
+  return (
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ivory }}>
+      <ScrollView contentContainerStyle={st.content}>
+        <Wordmark />
+        <ZipBar />
+        <View style={st.pills}>
+          {FILTERS.map((f) => (
+            <Pill key={f.value} label={f.label} selected={category === f.value} onPress={() => setCategory(f.value)} />
+          ))}
+        </View>
+        <DemoProfile />
+
+        {!t.hasConfirmedNearby && (
+          <View style={st.notice}>
+            <Text accessibilityRole="header" style={st.noticeTitle}>
+              We haven't confirmed any nearby deals yet.
+            </Text>
+            <Text style={ui.body}>
+              {noneNearby
+                ? 'Nothing nearby is listed for today yet. Nationwide offers are below.'
+                : 'The nearby deals below come from the companies themselves. Call before you go, then tell us whether it worked.'}
+            </Text>
+          </View>
+        )}
+
+        {t.reportedWorking.length > 0 && <SectionHeading>Reported working nearby</SectionHeading>}
+        {t.reportedWorking.map((r) => <DealCard key={`${r.offer.id}-${r.store!.id}`} row={r} />)}
+
+        {t.callToConfirm.length > 0 && <SectionHeading>Call to confirm</SectionHeading>}
+        {t.callToConfirm.map((r) => <DealCard key={`${r.offer.id}-${r.store!.id}`} row={r} />)}
+
+        {t.nationwide.length > 0 && <SectionHeading>Nationwide offers</SectionHeading>}
+        {t.nationwide.map((r) => <DealCard key={`${r.offer.id}-online`} row={r} />)}
+
+        {!t.hasConfirmedNearby && (
+          <Button label="Add a deal you know about" variant="secondary" accessibilityHint="Coming in a later version" onPress={() => {}} />
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const st = StyleSheet.create({
+  content: { padding: 20, gap: 14, paddingBottom: 40 },
+  zipRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  zipLabel: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
+  zipText: { fontFamily: fonts.bold, fontSize: 19, color: colors.navy },
+  zipInput: { flexGrow: 1, minHeight: 52, borderWidth: 1.5, borderColor: colors.navy, borderRadius: 12, backgroundColor: colors.card, paddingHorizontal: 14, fontFamily: fonts.bold, fontSize: 20, color: colors.navy },
+  linkBtn: { minHeight: 48, minWidth: 48, justifyContent: 'center', paddingHorizontal: 4 },
+  linkText: { fontFamily: fonts.bold, fontSize: 18, color: colors.green, textDecorationLine: 'underline' },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  pill: { minHeight: 48, paddingHorizontal: 18, borderRadius: 24, borderWidth: 1.5, borderColor: colors.borderStrong, backgroundColor: colors.card, justifyContent: 'center', flexGrow: 1 },
+  pillOn: { backgroundColor: colors.navy, borderColor: colors.navy },
+  pillText: { fontFamily: fonts.bold, fontSize: 17, color: colors.navy, textAlign: 'center' },
+  demo: { gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong },
+  demoText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.muted, flexShrink: 1 },
+  notice: { backgroundColor: colors.sand, borderRadius: 16, padding: 18, gap: 8 },
+  noticeTitle: { fontFamily: fonts.serif, fontSize: 22, lineHeight: 29, color: colors.navy },
+});
