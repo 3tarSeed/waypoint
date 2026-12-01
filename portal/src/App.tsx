@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ListingRepo } from '../../shared/listings/repo';
 import type { BusinessListing } from '../../shared/listings/types';
 import type { PortalAuth } from './auth';
@@ -8,9 +8,12 @@ import { SignIn } from './screens/SignIn';
 
 type View = { name: 'list' } | { name: 'form'; editing: BusinessListing | null };
 
-export function App({ repo, auth }: { repo: ListingRepo; auth: PortalAuth }) {
+const SAMPLE_NOTICE = 'Sample data: this is a test version. Listings here are fictional and only visible to testers.';
+
+export function App({ repo, auth, notice = SAMPLE_NOTICE }: { repo: ListingRepo; auth: PortalAuth; notice?: string }) {
   const [user, setUser] = useState(auth.current());
   const [view, setView] = useState<View>({ name: 'list' });
+  useEffect(() => auth.onChange(() => { setUser(auth.current()); setView({ name: 'list' }); }), [auth]);
 
   return (
     <div className="page">
@@ -29,8 +32,8 @@ export function App({ repo, auth }: { repo: ListingRepo; auth: PortalAuth }) {
           </button>
         )}
       </header>
-      <p className="sample">Sample data: this is a test version. Listings here are fictional and only visible to testers.</p>
-      {!user && <SignIn onSignIn={async (email) => { await auth.signIn(email); setUser(auth.current()); }} />}
+      <p className="sample">{notice}</p>
+      {!user && <SignIn onSignIn={(email) => auth.signIn(email)} />}
       {user && view.name === 'list' && (
         <MyListings repo={repo} ownerId={user.ownerId} onAdd={() => setView({ name: 'form', editing: null })} onEdit={(l) => setView({ name: 'form', editing: l })} />
       )}

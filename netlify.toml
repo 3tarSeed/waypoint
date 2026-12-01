@@ -1,0 +1,19 @@
+# Business portal (Waypoint for Businesses). Netlify builds from the portal folder;
+# the portal also uses ../shared, which is in the same repository.
+[build]
+  base = "portal"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NPM_FLAGS = "--legacy-peer-deps"
+  # Public by design: the publishable key only allows what the database's row-level security allows.
+  VITE_SUPABASE_URL = "https://jdedulnhjbgeobvaqedj.supabase.co"
+  VITE_SUPABASE_ANON_KEY = "sb_publishable_LxoePf-ZiWZmwW6hnBytCw_ECLBS0TU"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"

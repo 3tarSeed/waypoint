@@ -1,4 +1,10 @@
 export type SbResult = { data: unknown[] | null; error: unknown };
 
-/** A shopper's request was refused, or row-level security returned nothing. Either way, nothing leaked or changed. */
-export const blocked = (r: SbResult): boolean => Boolean(r.error) || (r.data?.length ?? 0) === 0;
+/**
+ * The database refused the request (an error carrying a Postgres/PostgREST code), or row-level security returned
+ * nothing. A network failure has no code and proves nothing, so it is not counted as blocked.
+ */
+export const blocked = (r: SbResult): boolean => {
+  if (r.error) return Boolean((r.error as { code?: string }).code);
+  return (r.data?.length ?? 0) === 0;
+};

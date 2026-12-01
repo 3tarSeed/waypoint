@@ -8,7 +8,7 @@ const Ctx = createContext<Value>({ listings: [], refresh: async () => {} });
 const POLL_MS = 30000;
 
 /** Loads live business listings on open, on refresh (pull down), and every 30 seconds. */
-export function ListingsSourceProvider({ repo, children }: { repo: ListingRepo; children: React.ReactNode }) {
+export function ListingsSourceProvider({ repo, children }: { repo: Pick<ListingRepo, 'liveListings'>; children: React.ReactNode }) {
   const [listings, setListings] = useState<PublicListing[]>([]);
   const refresh = useCallback(async () => {
     try {

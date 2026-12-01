@@ -9,12 +9,17 @@ const key = process.env.SUPABASE_TEST_ANON_KEY;
 describe.skipIf(!url || !key)('Supabase project (live)', () => {
   const sb = () => createClient(url!, key!);
 
+  it('reaches the project (otherwise every other result here means nothing)', async () => {
+    const { error } = await sb().from('public_listings').select('id');
+    expect(error).toBeNull();
+  });
+
   it('shoppers cannot read the private table', async () => {
     expect(blocked(await sb().from('business_listings').select())).toBe(true);
   });
   it('the public view does not expose private columns', async () => {
     const { data, error } = await sb().from('public_listings').select('owner_id');
-    expect(error).toBeTruthy();
+    expect((error as { code?: string } | null)?.code).toBeTruthy();
     expect(data).toBeNull();
   });
   it('shoppers cannot change or delete anything through the public view', async () => {

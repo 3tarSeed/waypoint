@@ -1,13 +1,44 @@
-/** Who is signed in to the portal. DemoAuth for the walkthrough; Supabase email sign-in replaces it in Task 7. */
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+export type PortalUser = { ownerId: string; email: string };
+
+/** Who is signed in to the portal. DemoAuth for the walkthrough; SupabaseAuth (emailed sign-in link) for real businesses. */
 export interface PortalAuth {
-  current(): { ownerId: string; email: string } | null;
+  current(): PortalUser | null;
+  /** Demo: signs in at once. Supabase: emails a link; the sign-in arrives later through onChange. */
   signIn(email: string): Promise<void>;
   signOut(): Promise<void>;
+  onChange(cb: () => void): () => void;
 }
 
 export class DemoAuth implements PortalAuth {
-  private user: { ownerId: string; email: string } | null = null;
+  private user: PortalUser | null = null;
+  private listeners = new Set<() => void>();
   current() { return this.user; }
-  async signIn(email: string) { this.user = { ownerId: email.trim().toLowerCase(), email: email.trim() }; }
-  async signOut() { this.user = null; }
+  async signIn(email: string) { this.user = { ownerId: email.trim().toLowerCase(), email: email.trim() }; this.emit(); }
+  async signOut() { this.user = null; this.emit(); }
+  onChange(cb: () => void) { this.listeners.add(cb); return () => { this.listeners.delete(cb); }; }
+  private emit() { this.listeners.forEach((l) => l()); }
+}
+
+export class SupabaseAuth implements PortalAuth {
+  private user: PortalUser | null = null;
+  private listeners = new Set<() => void>();
+
+  constructor(private sb: SupabaseClient, private returnTo: string) {
+    const set = (s: { user: { id: string; email?: string } } | null) => {
+      this.user = s ? { ownerId: s.user.id, email: s.user.email ?? '' } : null;
+      this.listeners.forEach((l) => l());
+    };
+    sb.auth.getSession().then(({ data }) => set(data.session));
+    sb.auth.onAuthStateChange((_event, session) => set(session));
+  }
+
+  current() { return this.user; }
+  async signIn(email: string) {
+    const { error } = await this.sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: this.returnTo } });
+    if (error) throw new Error(error.message);
+  }
+  async signOut() { await this.sb.auth.signOut(); }
+  onChange(cb: () => void) { this.listeners.add(cb); return () => { this.listeners.delete(cb); }; }
 }
