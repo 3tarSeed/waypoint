@@ -1,0 +1,60 @@
+export type AgeBracket = '50-54' | '55-59' | '60-64' | '65+';
+export type Membership = 'AARP' | 'AAA' | 'Costco' | 'Veteran' | 'Medicare';
+export type Participation = 'all' | 'named' | 'unknown';
+export type Category = 'local' | 'gas' | 'travel';
+export type StoreStatus = 'reported_working' | 'call_to_confirm' | 'disputed';
+export type ReportReason = 'no_discount' | 'wrong_days' | 'store_closed' | 'other';
+
+export interface Brand {
+  id: string;
+  name: string;
+}
+
+export interface Store {
+  id: string;
+  brandId: string;
+  address: string;
+  city: string;
+  state: string;
+  zip: string;
+  lat: number;
+  lng: number;
+  phone: string;
+}
+
+/** days: 0=Sun … 6=Sat. startMin/endMin: minutes from local midnight. */
+export interface Schedule {
+  days: number[];
+  startMin?: number;
+  endMin?: number;
+}
+
+export interface Offer {
+  id: string;
+  brandId: string;
+  savings: string;
+  minAge: number;
+  memberships: Membership[];
+  when: string;
+  schedule: Schedule;
+  limits: string;
+  howToClaim: string;
+  claimSteps: string[];
+  participation: Participation;
+  namedStoreIds?: string[];
+  nationwide: boolean;
+  category: Category;
+  sourceUrl: string;
+  sourceCheckedAt: string;
+  callScript: string;
+}
+
+export interface Report {
+  userId: string;
+  offerId: string;
+  storeId: string;
+  outcome: 'worked' | 'didnt';
+  reason?: ReportReason;
+  at: string;
+  trusted: boolean;
+}
