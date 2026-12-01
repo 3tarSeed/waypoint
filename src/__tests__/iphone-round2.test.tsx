@@ -71,3 +71,11 @@ describe('iPhone round 2 re-run', () => {
     expect(style.maxWidth).toBe('100%');
   });
 });
+
+describe('phone number wrapping', () => {
+  it('the number never splits across lines; screen readers still hear it normally', async () => {
+    await wrap(<DealDetailScreen offerId="o-diner-lunch" storeId="s-diner-rockville" />);
+    expect(screen.getByRole('button', { name: 'Call (301) 555-0101' })).toBeTruthy();
+    expect(screen.getByText('Call (301) 555‑0101')).toBeTruthy();
+  });
+});

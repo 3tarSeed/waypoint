@@ -134,7 +134,7 @@ export function DealDetailScreen({ offerId, storeId }: { offerId: string; storeI
         {store && (
           <View style={st.wrapRow}>
             <Button label="Directions" variant="secondary" onPress={() => Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(`${store.address}, ${store.city}, ${store.state}`)}`)} />
-            <Button label={`Call ${phone(store.phone)}`} variant="secondary" icon={<PhoneIcon color={colors.navy} />} onPress={call} />
+            <Button label={`Call ${phone(store.phone).replace(' ', '\u00A0').replace('-', '\u2011')}`} accessibilityLabel={`Call ${phone(store.phone)}`} variant="secondary" icon={<PhoneIcon color={colors.navy} />} onPress={call} />
           </View>
         )}
 
