@@ -124,3 +124,14 @@ Screen layouts, exact ZIP-code limit, which phone/address/business-record provid
   - A shopper inside the service area finds it in the app; a shopper outside the area does not.
   - The business can edit the deal and pause it (paused deals disappear from the app; resuming brings them back).
 - Paid verification, required-license categories, and star ratings are later milestones; §13's questions can wait until then.
+
+## 15. Listing photos (Adam, Dec 1)
+
+- **Up to 5 photos per listing**, uploaded from the portal (later also in-app business mode). JPG, PNG or HEIC; resized and compressed on upload.
+- **Each photo needs a short description** (alt text), read aloud by screen readers.
+- **Automatic photo checks before a photo goes live** (no human review): AI screens for inappropriate content and for text inside the image (phone numbers, prices, "call now", payment instructions) that would bypass the listing's text checks. A failed photo is held back with a reason; the rest of the listing stays live.
+- **Location data (EXIF/GPS) is stripped** from every photo before storage.
+- **Shoppers:** a photo strip on the detail screen (tap for full screen), and a **small thumbnail on Today cards** (Adam's choice).
+  - Claude's call: the thumbnail is the listing's first photo, about 64 pt square, beside the savings line; at large text sizes (font scale ≥ 1.5) the thumbnail is hidden on Today so a card still fits one screen, while the detail screen keeps the photo strip.
+- Storage: Supabase Storage bucket with public read for approved photos only; originals and held photos private.
+- Build: a later milestone, after milestone 1's fixes and the walkthrough.
