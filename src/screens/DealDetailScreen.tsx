@@ -60,6 +60,9 @@ function CatalogDetail({ offerId, storeId }: { offerId: string; storeId: string 
   const elig = eligibility(offer, bracket, held);
   const status = store ? storeStatus(offer.id, store.id, reports, now) : null;
   const unconfirmed = !!store && status !== 'reported_working';
+  // A company-wide deal that local owners may not all honor (e.g. franchised restaurants).
+  const varies = !store && offer.participation === 'unknown' && !!offer.askScript;
+  const travel = offer.category === 'travel';
   const usable = isUsableToday(offer, now, store?.state ?? 'MD');
   const call = () => store && Linking.openURL(`tel:${store.phone}`);
 
@@ -81,7 +84,7 @@ function CatalogDetail({ offerId, storeId }: { offerId: string; storeId: string 
         <View style={{ gap: 4 }}>
           <Text accessibilityRole="header" maxFontSizeMultiplier={2.5} style={st.h1}>{offer.savings}</Text>
           <Text maxFontSizeMultiplier={2} style={st.brand}>{brand.name}</Text>
-          <Text style={ui.body}>{store ? `${store.city}, ${store.state}` : 'Nationwide · online or by phone'}</Text>
+          <Text style={ui.body}>{store ? `${store.city}, ${store.state}` : travel ? 'Nationwide · online or by phone' : `Nationwide · ${offer.when}`}</Text>
         </View>
 
         {unconfirmed && (
@@ -91,7 +94,16 @@ function CatalogDetail({ offerId, storeId }: { offerId: string; storeId: string 
             <Text style={st.script}>{`“${offer.askScript}”`}</Text>
           </View>
         )}
-        {online && <Button label="View booking options" onPress={() => Linking.openURL(offer.sourceUrl)} />}
+        {varies && (
+          <View style={st.ask}>
+            <Text style={st.askTitle}>Can differ by location. Ask before you pay.</Text>
+            <Text style={st.label}>What to ask</Text>
+            <Text style={st.script}>{`“${offer.askScript}”`}</Text>
+          </View>
+        )}
+        {online && (
+          <Button label={travel ? 'View booking options' : 'See the company\u2019s page'} onPress={() => Linking.openURL(offer.sourceUrl)} />
+        )}
 
         <View style={[st.chip, elig.kind === 'qualifies' ? st.chipGood : st.chipCheck]}>
           {elig.kind === 'qualifies' ? <CheckIcon color={colors.greenDark} size={18} /> : <InfoIcon color={colors.navy} size={18} />}

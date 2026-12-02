@@ -19,6 +19,7 @@ export function evidenceFor(row: DealRow): { text: string; tone: 'good' | 'neutr
 
 export function claimLineFor(row: DealRow): string {
   if (row.store && (row.status === 'disputed' || (row.status !== 'reported_working' && row.offer.participation === 'unknown'))) return 'Ask before you pay.';
+  if (!row.store && row.source !== 'business' && row.offer.participation === 'unknown') return 'Can differ by location. Ask before you pay.';
   return row.offer.howToClaim;
 }
 

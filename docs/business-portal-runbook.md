@@ -62,3 +62,14 @@ mobile "Private Test Handyman" serving 20850/20852/20854).
   - Largest font size: deals screen, listings and the edit form all fit; field names stay larger than their examples.
   - Found: the shopper list only caught up on a pull-down or the 30-second check. Fixed: business changes now refresh the shopper list at once (test "Shoppers see business changes straight away").
   - Emulator note: the virtual phone needs about 6 GB of free disk space (its storage was lowered from 12 GB to 6 GB).
+
+## Shopper app at launch (Dec 2)
+
+- Shoppers' details (ZIP, age range, memberships) are saved on the phone only (`DeviceProfileStore`).
+- Reports are shared: table `deal_reports`, read through the `public_reports` view. Phones sign in anonymously
+  through a separate Supabase client (`shopperSupabase`); anonymous sign-ins are ON in Supabase Auth. Rules:
+  own-only insert/undo, 30 reports per phone per day, reason required for "didn't work". Anonymous phones cannot
+  create listings or upload listing photos (restrictive policies, migration 20261205).
+- Company deals: `src/data/nationwide.ts` (8 nationwide deals, each with its official page and a checked date).
+  **Re-check every deal against its source page at least monthly**, and update `CHECKED`.
+- The fictional sample catalog lives only in tests (`src/testing/SampleAppState.tsx`).

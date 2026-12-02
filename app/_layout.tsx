@@ -7,7 +7,7 @@ import Constants from 'expo-constants';
 import { HttpListingRepo } from '../shared/listings/httpRepo';
 import { PublicListingsRest } from '../shared/listings/publicRest';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../shared/listings/supabaseConfig';
-import { EMPTY_CATALOG } from '../src/domain/catalog';
+import { NATIONWIDE_CATALOG } from '../src/data/nationwide';
 import { shopperSupabase } from '../src/lib/supabase';
 import { AppStateProvider } from '../src/state/AppState';
 import { DeviceProfileStore } from '../src/state/stores';
@@ -22,8 +22,8 @@ const listingsRepo = process.env.EXPO_PUBLIC_DEMO_API
   ? new HttpListingRepo(`http://${host}:8787`)
   : new PublicListingsRest(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-// Shoppers' details stay on the phone; reports are shared through Supabase. No company catalog yet: only
-// businesses' own listings show until real nationwide deals are added.
+// Shoppers' details stay on the phone; reports are shared through Supabase. Company deals are the checked
+// nationwide list; local deals come from businesses' own listings.
 const profileStore = new DeviceProfileStore();
 const reportsStore = new SupabaseReportsStore(shopperSupabase);
 
@@ -31,7 +31,7 @@ export default function RootLayout() {
   const [loaded] = useFonts({ AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold, SourceSerif4_600SemiBold });
   if (!loaded) return null;
   return (
-    <AppStateProvider catalog={EMPTY_CATALOG} profileStore={profileStore} reportsStore={reportsStore}>
+    <AppStateProvider catalog={NATIONWIDE_CATALOG} profileStore={profileStore} reportsStore={reportsStore}>
       <ListingsSourceProvider repo={listingsRepo}>
         <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ivory } }} />
