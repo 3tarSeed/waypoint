@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { AppStateProvider } from '../state/AppState';
+import { SampleAppStateProvider as AppStateProvider } from '../testing/SampleAppState';
 import { TodayScreen } from '../screens/TodayScreen';
 
 const mockPush = jest.fn();
@@ -72,7 +72,7 @@ describe('Today', () => {
 
   it('demo profile: 60–64 sees Check eligibility for the 62+ grocery deal', async () => {
     await renderToday();
-    await fireEvent.press(screen.getByRole('button', { name: 'Change demo profile' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Change your details' }));
     await fireEvent.press(screen.getByRole('button', { name: '60–64' }));
     const hill = screen.getByTestId('card-o-hillside-tuesday-s-hillside-potomac');
     expect(within(hill).getByText(/Check eligibility: 62\+/)).toBeTruthy();
@@ -82,7 +82,7 @@ describe('Today', () => {
     await renderToday();
     const card = () => screen.getByTestId('card-o-pharmacy-aarp-s-pharmacy-potomac');
     expect(within(card()).getByText(/Check eligibility: needs AARP/)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Change demo profile' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Change your details' }));
     await fireEvent.press(screen.getByRole('switch', { name: 'AARP member' }));
     expect(within(card()).queryByText(/Check eligibility/)).toBeNull();
     expect(screen.queryByTestId('card-o-pharmacy-aarp-s-pharmacy-rockville')).toBeNull();

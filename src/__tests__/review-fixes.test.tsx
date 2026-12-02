@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { AppStateProvider } from '../state/AppState';
+import { SampleAppStateProvider as AppStateProvider } from '../testing/SampleAppState';
 import { TodayScreen } from '../screens/TodayScreen';
 import { DealDetailScreen } from '../screens/DealDetailScreen';
 import { storeStatus } from '../domain/evidence';
@@ -67,7 +67,7 @@ describe('review fixes', () => {
 
   it('M2: empty-state text does not promise nationwide offers that are not there', async () => {
     await wrap(<TodayScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Change demo profile' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Change your details' }));
     await fireEvent.press(screen.getByRole('button', { name: '50–54' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Change ZIP' }));
     await fireEvent.changeText(screen.getByLabelText('ZIP code'), '99999');
@@ -134,13 +134,11 @@ describe('dispute persistence (Adam repro)', () => {
   });
 });
 
-describe('walkthrough labeling', () => {
-  it('Today says the businesses are fictional', async () => {
+describe('launch: no sample-data labels', () => {
+  it('Today and the deal page no longer carry a sample-data banner', async () => {
     await wrap(<TodayScreen />);
-    expect(screen.getByText('Sample data: these businesses and offers are fictional.')).toBeTruthy();
-  });
-  it('detail says the business is fictional', async () => {
+    expect(screen.queryByText(/Sample data/)).toBeNull();
     await wrap(<DealDetailScreen offerId="o-diner-lunch" storeId="s-diner-rockville" />);
-    expect(screen.getByText('Sample data: this business and offer are fictional.')).toBeTruthy();
+    expect(screen.queryByText(/Sample data/)).toBeNull();
   });
 });

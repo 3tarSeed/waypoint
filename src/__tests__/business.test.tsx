@@ -2,7 +2,7 @@ import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { MemoryListingRepo } from '../../shared/listings/memoryRepo';
 import { SAMPLE_BAKERY, SAMPLE_HANDYMAN, SAMPLE_ONLINE } from '../../shared/listings/sampleBusinesses';
-import { AppStateProvider } from '../state/AppState';
+import { SampleAppStateProvider as AppStateProvider } from '../testing/SampleAppState';
 import { ListingsSourceProvider, useListings } from '../state/ListingsSource';
 import { TodayScreen } from '../screens/TodayScreen';
 import { DealDetailScreen } from '../screens/DealDetailScreen';

@@ -1,4 +1,4 @@
-import { brandById, offers, stores, zipCentroids } from '../data/sample';
+import { brandIn, type Catalog } from './catalog';
 import type { PublicListing } from '../../shared/listings/types';
 import { businessRows } from './businessRows';
 import { eligibility, type Eligibility } from './eligibility';
@@ -22,6 +22,7 @@ export type DealRow = {
 };
 
 export type DealContext = {
+  catalog: Catalog;
   zip: string;
   bracket: AgeBracket;
   held: Membership[];
@@ -33,13 +34,14 @@ export type DealContext = {
 
 /** Every row the context can see: nearby store rows plus nationwide rows. Excluded eligibility dropped. */
 export function allRows(ctx: DealContext): DealRow[] {
+  const { offers, stores, zipCentroids } = ctx.catalog;
   const center = zipCentroids[ctx.zip];
   const radius = ctx.radiusMiles ?? 25;
   const rows: DealRow[] = [];
   for (const offer of offers) {
     const elig = eligibility(offer, ctx.bracket, ctx.held);
     if (elig.kind === 'excluded') continue;
-    const brand = brandById(offer.brandId)!;
+    const brand = brandIn(ctx.catalog, offer.brandId)!;
     if (offer.nationwide) {
       rows.push({ offer, brand, store: null, miles: null, status: 'call_to_confirm', eligibility: elig, usableToday: isUsableToday(offer, ctx.now, 'MD') });
       continue;

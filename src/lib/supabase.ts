@@ -11,8 +11,21 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { storage: localStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false, lock: processLock },
 });
 
-// Refresh the session only while the app is in the foreground.
+/**
+ * A separate client for shoppers' reports. Each phone signs in anonymously here (a hidden id, no account), kept
+ * apart from business sign-in so a shopper is never mistaken for a signed-in business, and vice versa.
+ */
+export const shopperSupabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: {
+    storage: localStorage, storageKey: 'waypoint-shopper-auth', autoRefreshToken: true, persistSession: true,
+    detectSessionInUrl: false, lock: processLock,
+  },
+});
+
+// Refresh sessions only while the app is in the foreground.
 AppState.addEventListener('change', (state) => {
-  if (state === 'active') supabase.auth.startAutoRefresh();
-  else supabase.auth.stopAutoRefresh();
+  for (const c of [supabase, shopperSupabase]) {
+    if (state === 'active') c.auth.startAutoRefresh();
+    else c.auth.stopAutoRefresh();
+  }
 });

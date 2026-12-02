@@ -3,7 +3,7 @@ import { latestReports, storeStatus } from '../evidence';
 import { isUsableToday, offerAppliesAtStore } from '../schedule';
 import { todaySections } from '../today';
 import { searchDeals } from '../search';
-import { offerById, storeById, seedReports, NOW } from '../../data/sample';
+import { offerById, storeById, seedReports, NOW, SAMPLE_CATALOG } from '../../data/sample';
 import type { Report } from '../types';
 
 const diner = offerById('o-diner-lunch')!;
@@ -14,7 +14,7 @@ const CINEMA = { offerId: 'o-cinema-matinee', storeId: 's-cinema-bethesda' };
 const WED = '2026-12-02T12:00:00-05:00';
 const plusDays = (d: number) => new Date(new Date(NOW).getTime() + d * 864e5).toISOString();
 const worked = (userId: string, at: string, trusted = false): Report => ({ userId, ...CINEMA, outcome: 'worked', at, trusted });
-const ctx = (zip: string, extra: object = {}) => ({ zip, bracket: '65+' as const, held: [], category: 'local' as const, reports: seedReports, now: NOW, ...extra });
+const ctx = (zip: string, extra: object = {}) => ({ catalog: SAMPLE_CATALOG, zip, bracket: '65+' as const, held: [], category: 'local' as const, reports: seedReports, now: NOW, ...extra });
 
 describe('eligibility', () => {
   it('qualifies when bracket clears min age', () => {

@@ -2,23 +2,22 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DealCard } from '../components/DealCard';
-import { SampleBanner, s as ui } from '../components/ui';
+import { s as ui } from '../components/ui';
 import { searchDeals } from '../domain/search';
 import { useAppState } from '../state/AppState';
 import { useListings } from '../state/ListingsSource';
 import { colors, fonts } from '../theme';
 
 export function SearchScreen() {
-  const { zip, bracket, held, reports, now } = useAppState();
+  const { zip, bracket, held, reports, now, catalog } = useAppState();
   const { listings } = useListings();
   const [query, setQuery] = useState('');
-  const rows = searchDeals(query, { zip, bracket, held, reports, now, listings });
+  const rows = searchDeals(query, { catalog, zip, bracket, held, reports, now, listings });
   const q = query.trim();
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ivory }}>
       <ScrollView contentContainerStyle={st.content} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" maxFontSizeMultiplier={2} style={st.h1}>Search</Text>
-        <SampleBanner text="Sample data: these businesses and offers are fictional." />
         <TextInput
           accessibilityLabel="Search deals"
           placeholder="Business, deal or town"

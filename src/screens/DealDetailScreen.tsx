@@ -5,8 +5,8 @@ import { useRouter } from 'expo-router';
 import { CheckIcon, InfoIcon, PhoneIcon, WarningIcon } from '../components/Icons';
 import { ReportPanel } from '../components/ReportPanel';
 import { BusinessDetail } from './BusinessDetail';
-import { Button, SampleBanner, s as ui } from '../components/ui';
-import { brandById, offerById, storeById } from '../data/sample';
+import { Button, s as ui } from '../components/ui';
+import { brandIn, offerIn, storeIn } from '../domain/catalog';
 import { eligibility } from '../domain/eligibility';
 import { disputeFor, storeStatus, workedCount } from '../domain/evidence';
 import { isUsableToday, offerAppliesAtStore } from '../domain/schedule';
@@ -31,16 +31,17 @@ function BackLink() {
 }
 
 export function DealDetailScreen({ offerId, storeId }: { offerId: string; storeId: string }) {
+  const { catalog } = useAppState();
   if (storeId === 'area' || storeId === 'store') return <BusinessDetail listingId={offerId} kind={storeId} />;
-  if (storeId === 'online' && !offerById(offerId)) return <BusinessDetail listingId={offerId} kind="online" />;
+  if (storeId === 'online' && !offerIn(catalog, offerId)) return <BusinessDetail listingId={offerId} kind="online" />;
   return <CatalogDetail offerId={offerId} storeId={storeId} />;
 }
 
 function CatalogDetail({ offerId, storeId }: { offerId: string; storeId: string }) {
-  const { bracket, held, reports, now } = useAppState();
-  const offer = offerById(offerId);
+  const { bracket, held, reports, now, catalog } = useAppState();
+  const offer = offerIn(catalog, offerId);
   const online = storeId === 'online';
-  const store = online ? null : storeById(storeId);
+  const store = online ? null : storeIn(catalog, storeId);
   const valid = offer && (online ? offer.nationwide : store && !offer.nationwide && offerAppliesAtStore(offer, store));
 
   if (!offer || !valid) {
@@ -55,7 +56,7 @@ function CatalogDetail({ offerId, storeId }: { offerId: string; storeId: string 
     );
   }
 
-  const brand = brandById(offer.brandId)!;
+  const brand = brandIn(catalog, offer.brandId)!;
   const elig = eligibility(offer, bracket, held);
   const status = store ? storeStatus(offer.id, store.id, reports, now) : null;
   const unconfirmed = !!store && status !== 'reported_working';
@@ -66,7 +67,6 @@ function CatalogDetail({ offerId, storeId }: { offerId: string; storeId: string 
     <SafeAreaView edges={['top']} style={st.safe}>
       <ScrollView contentContainerStyle={st.content}>
         <BackLink />
-        <SampleBanner text="Sample data: this business and offer are fictional." />
 
         {status === 'disputed' && (
           <View style={st.warn}>

@@ -7,7 +7,7 @@ import { SAMPLE_HANDYMAN } from '../../shared/listings/sampleBusinesses';
 import { MemoryPhotoStore } from '../../shared/listings/photos';
 import { BusinessAuthError, SupabaseBusinessAuth, type BusinessAuth } from '../business/auth';
 import { BusinessHome } from '../screens/business/BusinessHome';
-import { AppStateProvider } from '../state/AppState';
+import { SampleAppStateProvider as AppStateProvider } from '../testing/SampleAppState';
 import { ListingsSourceProvider } from '../state/ListingsSource';
 import { TodayScreen } from '../screens/TodayScreen';
 

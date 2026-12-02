@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { AppStateProvider } from '../state/AppState';
+import { SampleAppStateProvider as AppStateProvider } from '../testing/SampleAppState';
 import { DealDetailScreen } from '../screens/DealDetailScreen';
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn() }) }));

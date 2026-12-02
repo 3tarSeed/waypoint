@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { AppStateProvider } from '../state/AppState';
+import { SampleAppStateProvider as AppStateProvider } from '../testing/SampleAppState';
 import { DealDetailScreen } from '../screens/DealDetailScreen';
 import { SearchScreen } from '../screens/SearchScreen';
 import { TodayScreen } from '../screens/TodayScreen';

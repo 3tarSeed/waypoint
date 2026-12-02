@@ -12,6 +12,10 @@ const SUPABASE_SHIM = `
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
+  create function auth.jwt() returns jsonb language sql stable as
+    $$ select jsonb_build_object('sub', current_setting('request.jwt.claim.sub', true),
+         'is_anonymous', coalesce(current_setting('request.jwt.claim.is_anonymous', true), '') = 'true') $$;
+  grant execute on function auth.jwt() to anon, authenticated;
   grant usage on schema public to anon, authenticated;
   -- Supabase grants everything on new tables, views and functions in public to these roles by default.
   alter default privileges in schema public grant all on tables to anon, authenticated;
@@ -43,13 +47,17 @@ export async function freshDb(): Promise<PGlite> {
 export const OWNER_A = '11111111-1111-1111-1111-111111111111';
 export const OWNER_B = '22222222-2222-2222-2222-222222222222';
 
-/** Act as a signed-in business (or an anonymous shopper when userId is null). Resets to superuser after. */
-export async function as<T>(db: PGlite, userId: string | null, fn: () => Promise<T>): Promise<T> {
+/** Act as a signed-in business (or a visitor with no sign-in when userId is null). Resets to superuser after. */
+export async function as<T>(db: PGlite, userId: string | null, fn: () => Promise<T>, anonymousSignIn = false): Promise<T> {
   await db.exec(`set role ${userId ? 'authenticated' : 'anon'}`);
   await db.exec(`select set_config('request.jwt.claim.sub', '${userId ?? ''}', false)`);
+  await db.exec(`select set_config('request.jwt.claim.is_anonymous', '${anonymousSignIn}', false)`);
   try {
     return await fn();
   } finally {
-    await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false)`);
+    await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false); select set_config('request.jwt.claim.is_anonymous', '', false)`);
   }
 }
+
+/** Act as a shopper's phone: signed in anonymously (a hidden id, no email). */
+export const asPhone = <T>(db: PGlite, userId: string, fn: () => Promise<T>) => as(db, userId, fn, true);

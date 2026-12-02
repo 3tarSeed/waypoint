@@ -1,3 +1,4 @@
+import type { Catalog } from '../domain/catalog';
 import type { Brand, Offer, Report, Store } from '../domain/types';
 
 /** Fixed "now" for the prototype: Tuesday, Dec 1, 2026, noon Eastern. */
@@ -121,3 +122,6 @@ export const zipCentroids: Record<string, { lat: number; lng: number }> = {
 export const brandById = (id: string) => brands.find((b) => b.id === id);
 export const storeById = (id: string) => stores.find((s) => s.id === id);
 export const offerById = (id: string) => offers.find((o) => o.id === id);
+
+/** The fictional catalog, for tests and walkthroughs only. The real app starts with EMPTY_CATALOG. */
+export const SAMPLE_CATALOG: Catalog = { brands, stores, offers, zipCentroids };

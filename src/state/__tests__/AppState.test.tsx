@@ -1,6 +1,7 @@
 import React from 'react';
 import { act, renderHook } from '@testing-library/react-native';
-import { AppStateProvider, useAppState } from '../AppState';
+import { useAppState } from '../AppState';
+import { SampleAppStateProvider as AppStateProvider } from '../../testing/SampleAppState';
 import { latestReports, storeStatus } from '../../domain/evidence';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => <AppStateProvider>{children}</AppStateProvider>;

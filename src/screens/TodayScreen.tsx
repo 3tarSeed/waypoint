@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { DealCard } from '../components/DealCard';
 import { PinIcon } from '../components/Icons';
-import { Button, SampleBanner, SectionHeading, Wordmark, s as ui } from '../components/ui';
+import { Button, SectionHeading, Wordmark, s as ui } from '../components/ui';
 import { todaySections } from '../domain/today';
 import type { AgeBracket, Category, Membership } from '../domain/types';
 import { useAppState } from '../state/AppState';
@@ -22,7 +22,7 @@ const BRACKETS: { label: string; value: AgeBracket }[] = [
   { label: '60–64', value: '60-64' },
   { label: '65+', value: '65+' },
 ];
-const DEMO_MEMBERSHIPS: Membership[] = ['AARP', 'AAA'];
+const MEMBERSHIPS: Membership[] = ['AARP', 'AAA'];
 
 function Pill({ label, selected, onPress }: { label: string; selected: boolean; onPress(): void }) {
   return (
@@ -72,37 +72,78 @@ function ZipBar() {
   );
 }
 
-function DemoProfile() {
-  const { bracket, setBracket, held, toggleMembership } = useAppState();
+function AgePills() {
+  const { bracket, setBracket } = useAppState();
+  return (
+    <View accessibilityRole="radiogroup" style={st.pills}>
+      {BRACKETS.map((b) => (
+        <Pill key={b.value} label={b.label} selected={bracket === b.value} onPress={() => setBracket(b.value)} />
+      ))}
+    </View>
+  );
+}
+
+function MembershipToggles() {
+  const { held, toggleMembership } = useAppState();
+  return (
+    <View style={st.pills}>
+      {MEMBERSHIPS.map((m) => {
+        const on = held.includes(m);
+        return (
+          <Pressable key={m} accessibilityRole="switch" accessibilityLabel={`${m} member`} accessibilityState={{ checked: on }} onPress={() => toggleMembership(m)} style={[st.pill, on && st.pillOn]}>
+            <Text style={[st.pillText, on && { color: colors.ivory }]}>{`${m} member${on ? ' ✓' : ''}`}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** The shopper's own details, kept on this phone: age range and memberships decide which deals they qualify for. */
+function YourDetails() {
+  const { bracket, held } = useAppState();
   const [open, setOpen] = useState(false);
   const summary = `${BRACKETS.find((b) => b.value === bracket)!.label} · ${held.length ? held.join(', ') : 'no memberships'}`;
   return (
     <View style={st.demo}>
       <View style={st.zipRow}>
-        <Text style={st.demoText}>{`Demo profile (prototype only): ${summary}`}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Change demo profile" onPress={() => setOpen(!open)} style={st.linkBtn}>
+        <Text style={st.demoText}>{`Your details: ${summary}`}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Change your details" onPress={() => setOpen(!open)} style={st.linkBtn}>
           <Text style={st.linkText}>{open ? 'Close' : 'Change'}</Text>
         </Pressable>
       </View>
       {open && (
         <View style={{ gap: 10 }}>
-          <View style={st.pills}>
-            {BRACKETS.map((b) => (
-              <Pill key={b.value} label={b.label} selected={bracket === b.value} onPress={() => setBracket(b.value)} />
-            ))}
-          </View>
-          <View style={st.pills}>
-            {DEMO_MEMBERSHIPS.map((m) => {
-              const on = held.includes(m);
-              return (
-                <Pressable key={m} accessibilityRole="switch" accessibilityLabel={`${m} member`} accessibilityState={{ checked: on }} onPress={() => toggleMembership(m)} style={[st.pill, on && st.pillOn]}>
-                  <Text style={[st.pillText, on && { color: colors.ivory }]}>{`${m} member${on ? ' ✓' : ''}`}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <AgePills />
+          <MembershipToggles />
         </View>
       )}
+    </View>
+  );
+}
+
+/** First visit: a ZIP and an age range are all we need. Nothing leaves the phone. */
+function Welcome() {
+  const { zip, setZip, setBracket } = useAppState();
+  const [draft, setDraft] = useState(zip);
+  const [age, setAge] = useState<AgeBracket | null>(null);
+  const ok = draft.length === 5 && age !== null;
+  return (
+    <View style={{ gap: 14 }}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={2} style={st.noticeTitle}>Find discounts you can use today</Text>
+      <Text style={ui.body}>Two quick questions so we only show deals you qualify for. Your answers stay on this phone.</Text>
+      <Text style={st.question}>Your ZIP code</Text>
+      <TextInput
+        accessibilityLabel="Your ZIP code" value={draft} keyboardType="number-pad" maxLength={5}
+        onChangeText={(t) => setDraft(t.replace(/\D/g, '').slice(0, 5))} style={st.zipInput}
+      />
+      <Text style={st.question}>Your age</Text>
+      <View accessibilityRole="radiogroup" style={st.pills}>
+        {BRACKETS.map((b) => <Pill key={b.value} label={b.label} selected={age === b.value} onPress={() => setAge(b.value)} />)}
+      </View>
+      <Text style={st.question}>Memberships (optional)</Text>
+      <MembershipToggles />
+      <Button label="Show my deals" disabled={!ok} onPress={() => { if (age) setBracket(age); setZip(draft); }} />
     </View>
   );
 }
@@ -122,30 +163,51 @@ function ForBusinesses() {
 }
 
 export function TodayScreen() {
-  const { zip, bracket, held, reports, now } = useAppState();
+  const { ready, needsSetup } = useAppState();
+  if (!ready) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.ivory, justifyContent: 'center' }}>
+        <ActivityIndicator accessibilityLabel="Loading" color={colors.navy} />
+      </SafeAreaView>
+    );
+  }
+  if (needsSetup) {
+    return (
+      <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ivory }}>
+        <ScrollView contentContainerStyle={st.content} keyboardShouldPersistTaps="handled">
+          <Wordmark />
+          <Welcome />
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
+  return <Deals />;
+}
+
+function Deals() {
+  const { zip, bracket, held, reports, now, catalog } = useAppState();
   const { listings, refresh } = useListings();
   const [category, setCategory] = useState<Category>('local');
-  const t = todaySections({ zip, bracket, held, reports, now, category, listings });
+  const t = todaySections({ catalog, zip, bracket, held, reports, now, category, listings });
   const noneNearby = t.reportedWorking.length === 0 && t.callToConfirm.length === 0;
   const showEmpty = category === 'local' && !t.hasConfirmedNearby;
   const emptyText = !noneNearby
     ? 'The nearby deals below come from the companies themselves. Ask before you pay, then tell us whether it worked.'
     : t.nationwide.length > 0
       ? 'Nothing nearby is listed for today yet. Nationwide offers are below.'
-      : 'Nothing nearby is listed for today yet.';
+      : 'Nothing nearby is listed for today yet. Know a local business with a discount for older customers? They can list it free at gooddealahead.com.';
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ivory }}>
       <ScrollView testID="today-scroll" contentContainerStyle={st.content} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} />}>
         <Wordmark />
-        <SampleBanner text="Sample data: these businesses and offers are fictional." />
         <ZipBar />
         <View style={st.pills}>
           {FILTERS.map((f) => (
             <Pill key={f.value} label={f.label} selected={category === f.value} onPress={() => setCategory(f.value)} />
           ))}
         </View>
-        <DemoProfile />
+        <YourDetails />
 
         {showEmpty && (
           <View style={st.notice}>
@@ -190,6 +252,7 @@ const st = StyleSheet.create({
   pillOn: { backgroundColor: colors.navy, borderColor: colors.navy },
   pillText: { fontFamily: fonts.bold, fontSize: 17, color: colors.navy, textAlign: 'center' },
   demo: { gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong },
+  question: { fontFamily: fonts.bold, fontSize: 18, color: colors.navy },
   demoText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.muted, flexShrink: 1 },
   notice: { backgroundColor: colors.sand, borderRadius: 16, padding: 18, gap: 8 },
   noticeTitle: { fontFamily: fonts.serif, fontSize: 22, lineHeight: 29, color: colors.navy },
