@@ -54,4 +54,11 @@ mobile "Private Test Handyman" serving 20850/20852/20854).
 - Largest text size (Larger Accessibility Sizes, slider at maximum): sign-in, code, listings and the whole form
   wrap without clipping; code box fits; buttons fit. Found and fixed: field examples grew larger than field names
   (examples now capped at 1.6×, names at 2.2×). Phone's text setting restored afterwards.
-- Android: not yet tested — no Android phone or emulator available (Android Studio is not installed on the Mac).
+- Android (Dec 2, Android Studio emulator "Medium Phone API 37.0", Android 17, through Expo Go): passed.
+  - Signed in with an emailed 6-digit code (new account created on first use).
+  - Published a storefront listing; it showed live on the server and in the shopper list for ZIP 20854.
+  - Edited the deal (10% → 15%); the change saved.
+  - Paused it; the server showed it paused and shoppers no longer saw it.
+  - Largest font size: deals screen, listings and the edit form all fit; field names stay larger than their examples.
+  - Found: the shopper list only caught up on a pull-down or the 30-second check. Fixed: business changes now refresh the shopper list at once (test "Shoppers see business changes straight away").
+  - Emulator note: the virtual phone needs about 6 GB of free disk space (its storage was lowered from 12 GB to 6 GB).
