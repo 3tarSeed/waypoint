@@ -7,6 +7,11 @@ export class NotOwnerError extends Error {
   }
 }
 
+/** The business's sign-in has ended (expired or revoked); they need to sign in again. */
+export class SignedOutError extends Error {
+  constructor() { super('You have been signed out.'); }
+}
+
 export interface ListingRepo {
   create(ownerId: string, input: ListingInput): Promise<BusinessListing>;
   update(ownerId: string, id: string, input: ListingInput): Promise<BusinessListing>;

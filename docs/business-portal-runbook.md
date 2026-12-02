@@ -7,7 +7,10 @@
   (site `seniorpoint`) from GitHub `3tarSeed/waypoint` using `netlify.toml`. Domain registered and DNS at Cloudflare:
   apex CNAME → apex-loadbalancer.netlify.com, www CNAME → seniorpoint.netlify.app (both DNS only), plus Resend's 4 email records.
 - **Email:** sign-in emails from `Waypoint <signin@gooddealahead.com>` through Resend (custom SMTP in Supabase);
-  template in `supabase/email/sign-in-link.html` (used for both "Confirm sign up" and "Magic link"). Limit 100/hour.
+  template in `supabase/email/sign-in-link.html`. **Paste it into BOTH "Confirm sign up" and "Magic link or OTP"** in
+  Authentication → Emails whenever it changes: a business's first sign-in uses "Confirm sign up", and without
+  `{{ .Token }}` in it the app's code sign-in cannot work. Email code length is set to 6 (Sign In / Providers → Email).
+  Limit 100/hour.
 - **Phone app:** reads live listings from Supabase (`shared/listings/publicRest.ts`, settings in `shared/listings/supabaseConfig.ts`).
   `EXPO_PUBLIC_DEMO_API=1 npx expo start` switches it back to the walkthrough demo backend (`npm run demo`).
 - **Keys:** only the publishable key is in the code and Netlify settings, and it is public by design. Never put the

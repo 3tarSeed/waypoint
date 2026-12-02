@@ -1,5 +1,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
+import { SignedOutError } from '../../shared/listings/repo';
 import { MemoryListingRepo } from '../../shared/listings/memoryRepo';
 import { SAMPLE_HANDYMAN } from '../../shared/listings/sampleBusinesses';
 import { BusinessAuthError, SupabaseBusinessAuth, type BusinessAuth } from '../business/auth';
@@ -10,23 +12,27 @@ import { TodayScreen } from '../screens/TodayScreen';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+const mockReplace = jest.fn();
+const mockCanGoBack = jest.fn(() => true);
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace, canGoBack: mockCanGoBack }) }));
 beforeEach(() => { mockPush.mockClear(); mockBack.mockClear(); });
 
 type Session = { user: { id: string; email: string } } | null;
-function fakeSupabase() {
+function fakeSupabase(saved: Session = null) {
   let listener: (e: string, s: Session) => void = () => {};
   const auth = {
-    getSession: jest.fn().mockResolvedValue({ data: { session: null } }),
+    emit: (e: string, sess: Session) => listener(e, sess),
+    getSession: jest.fn().mockResolvedValue({ data: { session: saved } }),
     onAuthStateChange: jest.fn((cb: typeof listener) => { listener = cb; return { data: { subscription: { unsubscribe: jest.fn() } } }; }),
     signInWithOtp: jest.fn().mockResolvedValue({ error: null }),
     verifyOtp: jest.fn(async ({ email, token }: { email: string; token: string }) => {
-      if (token !== '123456') return { data: {}, error: { message: 'Token has expired or is invalid', code: 'otp_expired' } };
+      if (token !== '123456') return { data: {}, error: { message: 'Token has expired or is invalid', code: 'otp_expired', status: 403 } };
       const session = { user: { id: 'owner-1', email } };
       listener('SIGNED_IN', session);
       return { data: { session }, error: null };
     }),
     signOut: jest.fn(async () => { listener('SIGNED_OUT', null); return { error: null }; }),
+    getUser: jest.fn(),
   };
   return { client: { auth } as never, auth };
 }
@@ -240,5 +246,128 @@ describe('Finding the business area', () => {
     await act(async () => {});
     await fireEvent.press(screen.getByRole('button', { name: 'Own a business? List your senior discount, free' }));
     expect(mockPush).toHaveBeenCalledWith('/business');
+  });
+});
+
+describe('Review fixes', () => {
+  it('a token refresh while filling in the form keeps everything typed', async () => {
+    const sb = fakeSupabase();
+    await mount(new SupabaseBusinessAuth(sb.client));
+    await signIn();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a listing' }));
+    await fireEvent.changeText(screen.getByLabelText('Business name'), 'Slow Typist Bakery');
+    await act(async () => sb.auth.emit('TOKEN_REFRESHED', { user: { id: 'owner-1', email: 'owner@bakery.test' } }));
+    expect(screen.getByLabelText('Business name').props.value).toBe('Slow Typist Bakery');
+  });
+
+  it('if publishing fails after the listing was saved, trying again does not create a duplicate', async () => {
+    const repo = new MemoryListingRepo();
+    const realPublish = repo.publish.bind(repo);
+    repo.publish = jest.fn().mockRejectedValueOnce(new Error('network down')).mockImplementation(realPublish);
+    await mount(new SupabaseBusinessAuth(fakeSupabase().client), repo);
+    await signIn();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a listing' }));
+    await fillHandyman();
+    await fireEvent.press(screen.getByRole('button', { name: 'Publish' }));
+    await screen.findByRole('alert');
+    await fireEvent.press(screen.getByRole('button', { name: 'Publish' }));
+    await screen.findByText('Live');
+    expect(await repo.listMine('owner-1')).toHaveLength(1);
+  });
+
+  it('two quick taps on Publish create one listing', async () => {
+    const repo = await mount(new SupabaseBusinessAuth(fakeSupabase().client));
+    await signIn();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a listing' }));
+    await fillHandyman();
+    const btn = screen.getByRole('button', { name: 'Publish' });
+    await act(async () => { fireEvent.press(btn); fireEvent.press(btn); });
+    await screen.findByText('Live');
+    expect(await repo.listMine('owner-1')).toHaveLength(1);
+  });
+
+  it('an edit that would take a live deal offline says so first, and saves only if confirmed', async () => {
+    const repo = await mount(new SupabaseBusinessAuth(fakeSupabase().client));
+    await signIn();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a listing' }));
+    await fillHandyman();
+    await fireEvent.press(screen.getByRole('button', { name: 'Publish' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Edit Sample Handyman Service' }));
+    await fireEvent.changeText(screen.getByLabelText('Street address'), 'PO Box 9');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
+    const warn = await screen.findByRole('alert');
+    expect(within(warn).getByText('Saving this will take your deal off Waypoint until you fix:')).toBeTruthy();
+    expect(within(warn).getByText('Use a street address, not a P.O. box.')).toBeTruthy();
+    expect((await repo.liveListings())).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Save anyway' }));
+    expect(await screen.findByText('Not live: Use a street address, not a P.O. box.')).toBeTruthy();
+  });
+
+  it('editing a blocked listing says that saving will publish it', async () => {
+    await mount(new SupabaseBusinessAuth(fakeSupabase().client));
+    await signIn();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a listing' }));
+    await fillHandyman();
+    await fireEvent.changeText(screen.getByLabelText('Street address'), 'PO Box 9');
+    await fireEvent.press(screen.getByRole('button', { name: 'Publish' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Edit Sample Handyman Service' }));
+    expect(screen.getByRole('button', { name: 'Save and publish' })).toBeTruthy();
+  });
+
+  it('problems are spoken by the screen reader', async () => {
+    const spy = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    await mount(new SupabaseBusinessAuth(fakeSupabase().client));
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'owner@bakery.test');
+    await fireEvent.press(screen.getByRole('button', { name: 'Send me a code' }));
+    await fireEvent.changeText(await screen.findByLabelText('6-digit code'), '000000');
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+    await screen.findByRole('alert');
+    expect(spy).toHaveBeenCalledWith(expect.stringContaining('That code is wrong or has expired.'));
+  });
+
+  it('signing out works without a connection (removes the session on this phone)', async () => {
+    const sb = fakeSupabase();
+    const a = new SupabaseBusinessAuth(sb.client);
+    await a.signOut();
+    expect(sb.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+  });
+
+  it('if the session has ended, the business is told to sign in again and keeps what they typed', async () => {
+    const repo = new MemoryListingRepo();
+    repo.create = jest.fn().mockRejectedValue(new SignedOutError());
+    await mount(new SupabaseBusinessAuth(fakeSupabase().client), repo);
+    await signIn();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a listing' }));
+    await fillHandyman();
+    await fireEvent.press(screen.getByRole('button', { name: 'Publish' }));
+    expect((await screen.findByRole('alert')).props.children).toContain('You have been signed out. Sign in again');
+    expect(screen.getByLabelText('Business name').props.value).toBe(SAMPLE_HANDYMAN.name);
+  });
+
+  it('a business already signed in on this phone goes straight to their listings, without a flash of the sign-in form', async () => {
+    const sb = fakeSupabase({ user: { id: 'owner-1', email: 'owner@bakery.test' } });
+    const auth = new SupabaseBusinessAuth(sb.client);
+    await mount(auth);
+    expect(screen.queryByText('List your senior discount')).toBeNull();
+    expect(await screen.findByText('You have no listings yet.')).toBeTruthy();
+  });
+
+  it('a network failure while checking the code is not reported as a wrong code', async () => {
+    const sb = fakeSupabase();
+    sb.auth.verifyOtp.mockResolvedValueOnce({ data: {}, error: { message: 'Failed to fetch', name: 'AuthRetryableFetchError', status: 0 } } as never);
+    await expect(new SupabaseBusinessAuth(sb.client).verifyCode('a@b.test', '123456')).rejects.toThrow("Couldn't reach Waypoint. Check your connection");
+  });
+
+  it('asking for another code too soon says to wait', async () => {
+    const sb = fakeSupabase();
+    sb.auth.signInWithOtp.mockResolvedValueOnce({ error: { message: 'For security purposes, you can only request this after 42 seconds.', code: 'over_request_rate_limit' } });
+    await expect(new SupabaseBusinessAuth(sb.client).sendCode('a@b.test')).rejects.toThrow('Please wait a minute before asking for another code.');
+  });
+
+  it('Back to deals goes home when there is no screen to go back to', async () => {
+    mockCanGoBack.mockReturnValueOnce(false);
+    await mount(new SupabaseBusinessAuth(fakeSupabase().client));
+    await fireEvent.press(screen.getByRole('button', { name: 'Back to deals' }));
+    expect(mockReplace).toHaveBeenCalledWith('/');
   });
 });

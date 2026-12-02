@@ -6,18 +6,15 @@
     <p style="margin:0 0 20px;font-family:Georgia,'Times New Roman',serif;font-size:22px;font-weight:bold;color:#142B3A;">
       Waypoint for Businesses
     </p>
-    <p style="margin:0 0 16px;font-size:18px;line-height:1.5;">Here is your sign-in link.</p>
-    <p style="margin:0 0 24px;font-size:18px;line-height:1.5;">
-      Press the button to open your listings. You can use the button or the code once, within one hour.
-    </p>
+    <p style="margin:0 0 8px;font-size:18px;line-height:1.5;"><strong>Signing in on the Waypoint app?</strong> Type this code (don't press the button):</p>
+    <p style="margin:0 0 24px;font-family:'Courier New',Courier,monospace;font-size:32px;font-weight:bold;letter-spacing:6px;color:#142B3A;">{{ .Token }}</p>
+    <p style="margin:0 0 16px;font-size:18px;line-height:1.5;"><strong>Signing in on the website?</strong> Press the button. Use the code or the button only once, within one hour.</p>
     <p style="margin:0 0 28px;">
       <a href="{{ .ConfirmationURL }}"
          style="display:inline-block;background:#216347;color:#ffffff;text-decoration:none;font-size:18px;font-weight:bold;padding:14px 28px;border-radius:999px;">
         Sign in to Waypoint
       </a>
     </p>
-    <p style="margin:0 0 8px;font-size:18px;line-height:1.5;">Signing in on the Waypoint app? Enter this code:</p>
-    <p style="margin:0 0 28px;font-family:'Courier New',Courier,monospace;font-size:32px;font-weight:bold;letter-spacing:6px;color:#142B3A;">{{ .Token }}</p>
     <p style="margin:0 0 8px;font-size:15px;line-height:1.5;color:#3E5262;">
       If the button doesn't work, copy this address into your browser:
     </p>

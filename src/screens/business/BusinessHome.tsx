@@ -1,11 +1,12 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import {
   EMPTY_INPUT, FIELDS, KINDS, REQUIRED_NOTE, SAVE_FAILED, ZIPS_FIELD, statusLine, whereLine, type TextField,
 } from '../../../shared/listings/form';
-import type { ListingRepo } from '../../../shared/listings/repo';
+import { SignedOutError, type ListingRepo } from '../../../shared/listings/repo';
+import { runAutoChecks } from '../../../shared/listings/checks';
 import { INPUT_KEYS, servesZips, type BusinessListing, type ListingInput } from '../../../shared/listings/types';
 import { validateListing } from '../../../shared/listings/validate';
 import { parseZips } from '../../../shared/listings/zips';
@@ -20,15 +21,30 @@ type View_ = { name: 'list' } | { name: 'form'; editing?: BusinessListing };
 export function BusinessHome({ auth, repo }: { auth: BusinessAuth; repo: ListingRepo }) {
   const router = useRouter();
   const [user, setUser] = useState<BusinessUser | null>(auth.current());
+  const [ready, setReady] = useState(auth.ready());
   const [view, setView] = useState<View_>({ name: 'list' });
-  useEffect(() => auth.onChange(() => { setUser(auth.current()); setView({ name: 'list' }); }), [auth]);
+  useEffect(() => {
+    const sync = () => {
+      setReady(auth.ready());
+      // Only a different business (or signing out) closes an open form; a token refresh changes nothing.
+      setUser((prev) => {
+        const next = auth.current();
+        if (prev?.ownerId !== next?.ownerId) setView({ name: 'list' });
+        return next;
+      });
+    };
+    const off = auth.onChange(sync);
+    sync(); // catch a saved session that was restored before we subscribed
+    return off;
+  }, [auth]);
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ivory }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={st.content} keyboardShouldPersistTaps="handled">
           <View style={st.topRow}>
-            <Pressable accessibilityRole="button" onPress={() => router.back()} style={st.link}>
+            <Pressable accessibilityRole="button" onPress={goBack} style={st.link}>
               <Text maxFontSizeMultiplier={2} style={st.linkText}>Back to deals</Text>
             </Pressable>
             {user && (
@@ -41,7 +57,12 @@ export function BusinessHome({ auth, repo }: { auth: BusinessAuth; repo: Listing
             <CompassLogo />
             <Text maxFontSizeMultiplier={2} style={st.brandText}>Waypoint for Businesses</Text>
           </View>
-          {!user && <SignIn auth={auth} />}
+          {!ready && (
+            <View accessible accessibilityLabel="Checking whether you are signed in" style={st.loading}>
+              <ActivityIndicator color={colors.green} />
+            </View>
+          )}
+          {ready && !user && <SignIn auth={auth} />}
           {user && view.name === 'list' && (
             <MyListings repo={repo} user={user} onAdd={() => setView({ name: 'form' })} onEdit={(l) => setView({ name: 'form', editing: l })} />
           )}
@@ -52,6 +73,11 @@ export function BusinessHome({ auth, repo }: { auth: BusinessAuth; repo: Listing
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
+}
+
+/** Speak a new problem aloud for VoiceOver/TalkBack users; on screen it also appears as an alert. */
+function useAnnounce(message: string | null) {
+  useEffect(() => { if (message) AccessibilityInfo.announceForAccessibility(message); }, [message]);
 }
 
 function SignIn({ auth }: { auth: BusinessAuth }) {
@@ -67,6 +93,7 @@ function SignIn({ auth }: { auth: BusinessAuth }) {
     try { await fn(); } catch (e) { setError(e instanceof BusinessAuthError ? e.message : 'Something went wrong. Try again.'); } finally { setBusy(false); }
   };
   const send = () => run(async () => { await auth.sendCode(email); setSent(true); setCode(''); });
+  useAnnounce(error);
 
   return (
     <View style={st.card}>
@@ -87,7 +114,7 @@ function SignIn({ auth }: { auth: BusinessAuth }) {
           <Text accessibilityRole="text" style={st.notice}>We emailed a 6-digit code to {email.trim()}. It works for one hour.</Text>
           <Label text="6-digit code" />
           <TextInput
-            accessibilityLabel="6-digit code" style={[st.input, st.code]} value={code} onChangeText={setCode}
+            accessibilityLabel="6-digit code" style={[st.input, st.code]} value={code} onChangeText={setCode} maxFontSizeMultiplier={1.5}
             keyboardType="number-pad" textContentType="oneTimeCode" autoComplete="one-time-code" maxLength={7}
           />
           {error && <Text accessibilityRole="alert" style={st.error}>{error}</Text>}
@@ -112,9 +139,13 @@ function MyListings({ repo, user, onAdd, onEdit }: {
   }, [repo, user.ownerId]);
   useEffect(() => { load(); }, [load]);
 
+  const [busy, setBusy] = useState(false);
   const act = async (fn: () => Promise<unknown>) => {
-    try { await fn(); await load(); } catch { setError(SAVE_FAILED); }
+    if (busy) return;
+    setBusy(true);
+    try { await fn(); await load(); } catch (e) { setError(e instanceof SignedOutError ? SIGNED_OUT : SAVE_FAILED); } finally { setBusy(false); }
   };
+  useAnnounce(error);
 
   return (
     <View style={{ gap: 14 }}>
@@ -129,9 +160,9 @@ function MyListings({ repo, user, onAdd, onEdit }: {
           <Text style={ui.body}>{whereLine(l)}</Text>
           <View style={st.row}>
             <Button label="Edit" variant="secondary" accessibilityLabel={`Edit ${l.name}`} onPress={() => onEdit(l)} />
-            {l.status === 'live' && <Button label="Pause" variant="secondary" accessibilityLabel={`Pause ${l.name}`} onPress={() => act(() => repo.pause(user.ownerId, l.id))} />}
-            {l.status === 'paused' && <Button label="Resume" accessibilityLabel={`Resume ${l.name}`} onPress={() => act(() => repo.resume(user.ownerId, l.id))} />}
-            {(l.status === 'draft' || l.status === 'blocked') && <Button label="Publish" accessibilityLabel={`Publish ${l.name}`} onPress={() => act(() => repo.publish(user.ownerId, l.id))} />}
+            {l.status === 'live' && <Button label="Pause" variant="secondary" accessibilityLabel={`Pause ${l.name}`} disabled={busy} onPress={() => act(() => repo.pause(user.ownerId, l.id))} />}
+            {l.status === 'paused' && <Button label="Resume" accessibilityLabel={`Resume ${l.name}`} disabled={busy} onPress={() => act(() => repo.resume(user.ownerId, l.id))} />}
+            {(l.status === 'draft' || l.status === 'blocked') && <Button label="Publish" accessibilityLabel={`Publish ${l.name}`} disabled={busy} onPress={() => act(() => repo.publish(user.ownerId, l.id))} />}
           </View>
         </View>
       ))}
@@ -148,30 +179,49 @@ function ListingForm({ repo, user, editing, onDone }: { repo: ListingRepo; user:
   const [zipText, setZipText] = useState((editing?.servedZips ?? []).join(', '));
   const [saving, setSaving] = useState(false);
   const [problems, setProblems] = useState<string[]>([]);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [offlineWarning, setOfflineWarning] = useState<string[]>([]);
+  const inFlight = useRef(false);
+  // If a new listing was saved but publishing failed, retry on the same listing instead of creating another.
+  const createdId = useRef<string | null>(null);
+  useAnnounce(failure);
+  useAnnounce(problems.length ? `Please fix: ${problems.join(' ')}` : null);
+  useAnnounce(offlineWarning.length ? `Saving this will take your deal off Waypoint until you fix: ${offlineWarning.join(' ')}` : null);
 
   const parsed = parseZips(zipText);
   const input = (): ListingInput => ({ ...f, minAge: Number(minAge), servedZips: servesZips(f.kind) ? parsed.zips : [] });
   const set = (k: TextField) => (v: string) => setF((p) => ({ ...p, [k]: v }));
 
-  const submit = async (publish: boolean) => {
+  const submit = async (publish: boolean, confirmed = false) => {
+    if (inFlight.current) return;
     const i = input();
-    const errors = publish || editing?.status === 'live' ? validateListing(i) : validateListing(i).filter((e) => e.startsWith('Minimum age'));
+    const strict = publish || editing?.status === 'live' || editing?.status === 'blocked';
+    const errors = strict ? validateListing(i) : validateListing(i).filter((e) => e.startsWith('Minimum age'));
     if (parsed.rejected.length && servesZips(i.kind)) errors.push(`Not a ZIP code: ${parsed.rejected.join(', ')}`);
     setProblems(errors);
-    setFailed(false);
+    setFailure(null);
     if (errors.length) return;
+    // A live deal that fails the server's checks after this edit goes offline: say so before saving.
+    if (editing?.status === 'live' && !confirmed) {
+      const failing = runAutoChecks(i).filter((c) => !c.ok).map((c) => c.message);
+      setOfflineWarning(failing);
+      if (failing.length) return;
+    }
+    setOfflineWarning([]);
+    inFlight.current = true;
     setSaving(true);
     try {
       if (editing) await repo.update(user.ownerId, editing.id, i);
       else {
-        const created = await repo.create(user.ownerId, i);
-        if (publish) await repo.publish(user.ownerId, created.id);
+        if (createdId.current) await repo.update(user.ownerId, createdId.current, i);
+        else createdId.current = (await repo.create(user.ownerId, i)).id;
+        if (publish) await repo.publish(user.ownerId, createdId.current);
       }
-    } catch {
-      setFailed(true);
+    } catch (e) {
+      setFailure(e instanceof SignedOutError ? SIGNED_OUT : SAVE_FAILED);
       return;
     } finally {
+      inFlight.current = false;
       setSaving(false);
     }
     onDone();
@@ -203,20 +253,27 @@ function ListingForm({ repo, user, editing, onDone }: { repo: ListingRepo; user:
             accessibilityLabel={ZIPS_FIELD.label} accessibilityHint={ZIPS_FIELD.hint} style={[st.input, { minHeight: 80 }]}
             multiline value={zipText} onChangeText={setZipText} keyboardType="numbers-and-punctuation"
           />
-          {parsed.rejected.length > 0 && <Text style={st.error}>Not a ZIP code: {parsed.rejected.join(', ')}</Text>}
+          {parsed.rejected.length > 0 && <Text accessibilityLiveRegion="polite" style={st.error}>Not a ZIP code: {parsed.rejected.join(', ')}</Text>}
         </View>
       )}
+      {offlineWarning.length > 0 && (
+        <View accessible accessibilityRole="alert" style={st.problems}>
+          <Text style={st.errorTitle}>Saving this will take your deal off Waypoint until you fix:</Text>
+          {offlineWarning.map((p) => <Text key={p} style={st.error}>{p}</Text>)}
+        </View>
+      )}
+      {offlineWarning.length > 0 && <Button label="Save anyway" variant="secondary" disabled={saving} onPress={() => submit(false, true)} />}
       {problems.length > 0 && (
         <View accessible accessibilityRole="alert" style={st.problems}>
-          <Text style={st.errorTitle}>Please fix these before publishing:</Text>
+          <Text style={st.errorTitle}>Please fix these first:</Text>
           {problems.map((p) => <Text key={p} style={st.error}>{p}</Text>)}
         </View>
       )}
-      {failed && <Text accessibilityRole="alert" style={st.error}>{SAVE_FAILED}</Text>}
+      {failure && <Text accessibilityRole="alert" style={st.error}>{failure}</Text>}
       <View style={[st.row, { marginTop: 8 }]}>
         {editing ? (
           <>
-            <Button label="Save changes" disabled={saving} onPress={() => submit(false)} />
+            <Button label={editing.status === 'blocked' ? 'Save and publish' : 'Save changes'} disabled={saving} onPress={() => submit(false)} />
             <Button label="Cancel" variant="secondary" disabled={saving} onPress={onDone} />
           </>
         ) : (
@@ -254,7 +311,10 @@ function Label({ text }: { text: string }) {
   return <Text maxFontSizeMultiplier={2} style={st.label}>{text}</Text>;
 }
 
+const SIGNED_OUT = 'You have been signed out. Sign in again (Sign out, then sign back in), then make your changes again.';
+
 const st = StyleSheet.create({
+  loading: { paddingVertical: 32, alignItems: 'center' },
   content: { padding: 18, paddingBottom: 48, gap: 14 },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
   link: { minHeight: 44, justifyContent: 'center' },
