@@ -13,6 +13,7 @@ import { parseZips } from '../../../shared/listings/zips';
 import { BusinessAuthError, type BusinessAuth, type BusinessUser } from '../../business/auth';
 import { Button, s as ui } from '../../components/ui';
 import { CompassLogo } from '../../components/Icons';
+import { useListings } from '../../state/ListingsSource';
 import { colors, fonts } from '../../theme';
 
 type View_ = { name: 'list' } | { name: 'form'; editing?: BusinessListing };
@@ -134,9 +135,12 @@ function MyListings({ repo, user, onAdd, onEdit }: {
 }) {
   const [listings, setListings] = useState<BusinessListing[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Refreshing the shopper deal list here means a publish, pause, resume or edit shows up for shoppers at once.
+  const { refresh: refreshShopperDeals } = useListings();
   const load = useCallback(async () => {
     try { setListings(await repo.listMine(user.ownerId)); setError(null); } catch { setError("Couldn't load your listings. Check your connection."); }
-  }, [repo, user.ownerId]);
+    await refreshShopperDeals();
+  }, [repo, user.ownerId, refreshShopperDeals]);
   useEffect(() => { load(); }, [load]);
 
   const [busy, setBusy] = useState(false);

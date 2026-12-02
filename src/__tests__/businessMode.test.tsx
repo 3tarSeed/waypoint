@@ -382,3 +382,31 @@ describe('Review fixes', () => {
     expect(largest(label)).toBeGreaterThanOrEqual(largest(hint));
   });
 });
+
+describe('Shoppers see business changes straight away', () => {
+  it('publishing, pausing and resuming update the shopper deal list without waiting for the 30-second check', async () => {
+    const { useListings } = require('../state/ListingsSource');
+    const { Text } = require('react-native');
+    const Probe = () => <Text testID="shopper-count">{useListings().listings.length}</Text>;
+    const repo = new MemoryListingRepo();
+    await render(
+      <ListingsSourceProvider repo={repo}>
+        <Probe />
+        <BusinessHome auth={new SupabaseBusinessAuth(fakeSupabase().client)} repo={repo} />
+      </ListingsSourceProvider>,
+    );
+    const live = () => Number(screen.getByTestId('shopper-count').props.children);
+    await signIn();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a listing' }));
+    await fillHandyman();
+    await fireEvent.press(screen.getByRole('button', { name: 'Publish' }));
+    await screen.findByRole('button', { name: 'Pause Sample Handyman Service' });
+    expect(live()).toBe(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Pause Sample Handyman Service' }));
+    await screen.findByText('Paused');
+    expect(live()).toBe(0);
+    await fireEvent.press(screen.getByRole('button', { name: 'Resume Sample Handyman Service' }));
+    await screen.findByText('Live');
+    expect(live()).toBe(1);
+  });
+});
