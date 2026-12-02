@@ -82,9 +82,9 @@ describe('Supabase rules (real Postgres via PGlite)', () => {
   it('shoppers cannot change or delete listings through the public view', async () => {
     const id = await createAndPublish(db);
     for (const who of [null, OWNER_B]) {
-      await expect(as(db, who, () => db.query(`update public_listings set savings = '99% off' where id = $1`, [id]))).rejects.toThrow(/permission denied/);
-      await expect(as(db, who, () => db.query('delete from public_listings where id = $1', [id]))).rejects.toThrow(/permission denied/);
-      await expect(as(db, who, () => db.query(`insert into public_listings (name) values ('Fake')`))).rejects.toThrow(/permission denied/);
+      await expect(as(db, who, () => db.query(`update public_listings set savings = '99% off' where id = $1`, [id]))).rejects.toThrow(/permission denied|cannot (update|delete from|insert into) view/);
+      await expect(as(db, who, () => db.query('delete from public_listings where id = $1', [id]))).rejects.toThrow(/permission denied|cannot (update|delete from|insert into) view/);
+      await expect(as(db, who, () => db.query(`insert into public_listings (name) values ('Fake')`))).rejects.toThrow(/permission denied|cannot (update|delete from|insert into) view/);
     }
     const savings = await as(db, null, async () => (await db.query<{ savings: string }>('select savings from public_listings where id = $1', [id])).rows[0].savings);
     expect(savings).toBe('15% off labor');

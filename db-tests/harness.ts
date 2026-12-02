@@ -6,6 +6,7 @@ import { join } from 'node:path';
 const SUPABASE_SHIM = `
   create role anon nologin;
   create role authenticated nologin;
+  create role service_role nologin;
   create schema auth;
   create table auth.users (id uuid primary key);
   create function auth.uid() returns uuid language sql stable as
@@ -34,13 +35,25 @@ const SUPABASE_SHIM = `
   create function storage.foldername(name text) returns text[] language sql immutable as
     $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
   grant execute on function storage.foldername(text) to anon, authenticated;
+  -- pg_net and pg_cron stand-ins: record calls instead of making them.
+  create schema net;
+  create table net.calls (id bigserial primary key, url text, headers jsonb);
+  create function net.http_get(url text, headers jsonb default '{}', timeout_milliseconds int default 5000) returns bigint
+    language sql as $$ insert into net.calls (url, headers) values (url, headers) returning id $$;
+  create schema cron;
+  create table cron.job (jobid bigserial primary key, jobname text unique, schedule text, command text);
+  create function cron.schedule(name text, sched text, cmd text) returns bigint language sql as
+    $$ insert into cron.job (jobname, schedule, command) values (name, sched, cmd)
+       on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command returning jobid $$;
 `;
 
 export async function freshDb(): Promise<PGlite> {
   const db = new PGlite();
   await db.exec(SUPABASE_SHIM);
   const dir = join(__dirname, '..', 'supabase', 'migrations');
-  for (const f of readdirSync(dir).filter((n) => n.endsWith('.sql')).sort()) await db.exec(readFileSync(join(dir, f), 'utf8'));
+  for (const f of readdirSync(dir).filter((n) => n.endsWith('.sql')).sort()) 
+    // Extensions come from the stand-ins above; PGlite cannot install them.
+    await db.exec(readFileSync(join(dir, f), 'utf8').replace(/create extension[^;]*;/gi, ''));
   return db;
 }
 
