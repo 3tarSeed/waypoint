@@ -1,5 +1,5 @@
 import React from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { CheckIcon, InfoIcon, PhoneIcon, WarningIcon } from '../components/Icons';
@@ -38,11 +38,20 @@ export function DealDetailScreen({ offerId, storeId }: { offerId: string; storeI
 }
 
 function CatalogDetail({ offerId, storeId }: { offerId: string; storeId: string }) {
-  const { bracket, held, reports, now, catalog } = useAppState();
+  const { bracket, held, reports, now, catalog, areaStatus } = useAppState();
   const offer = offerIn(catalog, offerId);
   const online = storeId === 'online';
   const store = online ? null : storeIn(catalog, storeId);
   const valid = offer && (online ? offer.nationwide : store && !offer.nationwide && offerAppliesAtStore(offer, store));
+
+  // A store page opened before the nearby stores have arrived: wait rather than call it gone.
+  if (!valid && !online && areaStatus === 'loading') {
+    return (
+      <SafeAreaView style={[st.safe, { justifyContent: 'center' }]}>
+        <ActivityIndicator accessibilityLabel="Loading" color={colors.navy} />
+      </SafeAreaView>
+    );
+  }
 
   if (!offer || !valid) {
     return (
@@ -152,8 +161,10 @@ function CatalogDetail({ offerId, storeId }: { offerId: string; storeId: string 
 
         {store && (
           <View style={st.wrapRow}>
-            <Button label="Directions" variant="secondary" onPress={() => Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(`${store.address}, ${store.city}, ${store.state}`)}`)} />
-            <Button label={`Call ${phone(store.phone).replace(' ', '\u00A0').replace('-', '\u2011')}`} accessibilityLabel={`Call ${phone(store.phone)}`} variant="secondary" icon={<PhoneIcon color={colors.navy} />} onPress={call} />
+            <Button label="Directions" variant="secondary" onPress={() => Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(`${store.address}, ${store.city}, ${store.state} ${store.zip}`)}`)} />
+            {store.phone.replace(/\D/g, '').length >= 10 && (
+              <Button label={`Call ${phone(store.phone).replace(' ', '\u00A0').replace('-', '\u2011')}`} accessibilityLabel={`Call ${phone(store.phone)}`} variant="secondary" icon={<PhoneIcon color={colors.navy} />} onPress={call} />
+            )}
           </View>
         )}
 

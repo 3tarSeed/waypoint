@@ -45,6 +45,15 @@ describe('Supabase rules (real Postgres via PGlite)', () => {
     expect(await publicIds(db)).not.toContain(id);
   });
 
+  it('a ZIP code that does not exist blocks the listing with a plain message', async () => {
+    await as(db, OWNER_A, async () => {
+      const i = (await db.query<{ id: string }>(INSERT.replace("'20850'", "'00000'"))).rows[0].id;
+      const r = await db.query<{ status: string; checks: { check: string; ok: boolean; message: string }[] }>('select (publish_listing($1)).status, (publish_listing($1)).checks', [i]);
+      expect(r.rows[0].status).toBe('blocked');
+      expect(r.rows[0].checks.find((c) => c.check === 'address')).toMatchObject({ ok: false, message: "We couldn't find that ZIP code. Check the number." });
+    });
+  });
+
   it('another business cannot publish, pause, or edit my listing', async () => {
     const id = await createAndPublish(db);
     await expect(as(db, OWNER_B, () => db.query('select pause_listing($1)', [id]))).rejects.toThrow(/not your listing/);

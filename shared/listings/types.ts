@@ -67,6 +67,9 @@ export interface PublicListing {
   howToClaim: string;
   servedZips: string[];
   photos: string[];
+  /** The business's ZIP centre, from the server (for distances anywhere in the US). */
+  lat?: number | null;
+  lng?: number | null;
 }
 
 export function toPublic(l: BusinessListing): PublicListing {

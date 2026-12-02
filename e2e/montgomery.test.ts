@@ -5,6 +5,7 @@ import { SAMPLE_BAKERY, SAMPLE_HANDYMAN } from '../shared/listings/sampleBusines
 import { startDemoServer } from '../demo-server/server';
 import { businessRows } from '../src/domain/businessRows';
 import { NOW } from '../src/data/sample';
+import { MONTGOMERY_ZIPS } from '../shared/listings/zips';
 
 describe('Montgomery County end to end (portal and app sharing the demo backend over HTTP)', () => {
   let close: () => Promise<void>;
@@ -21,7 +22,7 @@ describe('Montgomery County end to end (portal and app sharing the demo backend 
   afterAll(async () => close());
 
   const seen = async (zip: string) =>
-    businessRows(await shopper.liveListings(), { catalog: EMPTY_CATALOG, zip, bracket: '65+', held: [], reports: [], now: NOW }).map((r) => ({
+    businessRows(await shopper.liveListings(), { catalog: { ...EMPTY_CATALOG, zipCentroids: MONTGOMERY_ZIPS }, zip, bracket: '65+', held: [], reports: [], now: NOW }).map((r) => ({
       name: r.brand.name, savings: r.offer.savings, servesArea: r.servesArea, miles: r.miles,
     }));
 

@@ -1,4 +1,3 @@
-import { MONTGOMERY_ZIPS } from '../../shared/listings/zips';
 import type { Catalog } from '../domain/catalog';
 import type { Brand, Offer } from '../domain/types';
 
@@ -6,6 +5,9 @@ import type { Brand, Offer } from '../domain/types';
  * Real company-wide deals for older customers, each checked against the company's own page on the date shown.
  * Re-check these regularly: companies change or end programs without notice. Deals that vary by location say so
  * and tell people to ask before they pay.
+ *
+ * In-store deals (nationwide: false) show at the chain's real stores within 10 miles of the shopper, loaded monthly
+ * from All the Places. Michaels stays company-wide until its store list loads (the latest run had none).
  */
 const CHECKED = '2026-12-02';
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
@@ -28,7 +30,7 @@ const offers: Offer[] = [
     limits: 'In stores only. Limit one per customer. Dollar-off coupons and Kohl’s Cash are applied first.',
     howToClaim: 'Ask for the 60+ discount at the register.',
     claimSteps: ['Shop at a Kohl’s store on a Wednesday.', 'Ask for the 60+ discount at the register.', 'Have an ID ready in case they ask.'],
-    participation: 'all', nationwide: true, category: 'local',
+    participation: 'all', nationwide: false, category: 'local',
     sourceUrl: 'https://www.kohls.com/faq/article/101', sourceCheckedAt: CHECKED,
     askScript: 'Can I get the 15% Wednesday discount for customers 60 and older?',
   },
@@ -38,7 +40,7 @@ const offers: Offer[] = [
     limits: 'In stores only. The person who is 55 or older must be there.',
     howToClaim: 'Tell the cashier you’d like the 55+ Tuesday Discount.',
     claimSteps: ['Shop at a Ross store on a Tuesday.', 'Before you pay, tell the cashier you’d like the 55+ Tuesday Discount.', 'Have an ID with your birth date ready.'],
-    participation: 'all', nationwide: true, category: 'local',
+    participation: 'all', nationwide: false, category: 'local',
     sourceUrl: 'https://www.rossstores.com/contact-us/', sourceCheckedAt: CHECKED,
     askScript: 'Can I get the 55+ Tuesday Discount?',
   },
@@ -58,7 +60,7 @@ const offers: Offer[] = [
     limits: 'Most Denny’s are run by local owners, so dishes and prices can differ by restaurant.',
     howToClaim: 'Ask your server for the 55+ menu.',
     claimSteps: ['When you sit down, ask your server for the 55+ menu.', 'Order from it as usual.'],
-    participation: 'unknown', nationwide: true, category: 'local',
+    participation: 'unknown', nationwide: false, category: 'local',
     sourceUrl: 'https://www.dennys.com/menu/55', sourceCheckedAt: CHECKED,
     askScript: 'Do you have the 55+ menu here?',
   },
@@ -68,7 +70,7 @@ const offers: Offer[] = [
     limits: 'The price depends on the theater, movie and showtime.',
     howToClaim: 'Choose the Senior ticket when you buy, online or at the box office.',
     claimSteps: ['Pick your showtime on the AMC website, app or at the box office.', 'Choose the Senior ticket type.', 'Have an ID ready at the theater.'],
-    participation: 'unknown', nationwide: true, category: 'local',
+    participation: 'unknown', nationwide: false, category: 'local',
     sourceUrl: 'https://www.amctheatres.com/faqs/movie-tickets', sourceCheckedAt: CHECKED,
     askScript: 'Do you have a ticket price for guests 60 and older?',
   },
@@ -104,5 +106,5 @@ const offers: Offer[] = [
   },
 ];
 
-/** The app's company catalog: nationwide deals only (no store lists yet), plus ZIP centres for the test area. */
-export const NATIONWIDE_CATALOG: Catalog = { brands, stores: [], offers, zipCentroids: MONTGOMERY_ZIPS };
+/** The app's company catalog. Stores and ZIP centres come from Supabase for the shopper's own area. */
+export const NATIONWIDE_CATALOG: Catalog = { brands, stores: [], offers, zipCentroids: {} };

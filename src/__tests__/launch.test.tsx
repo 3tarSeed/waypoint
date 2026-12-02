@@ -2,6 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { MemoryListingRepo } from '../../shared/listings/memoryRepo';
 import { SAMPLE_BAKERY } from '../../shared/listings/sampleBusinesses';
+import { MONTGOMERY_ZIPS } from '../../shared/listings/zips';
 import { EMPTY_CATALOG } from '../domain/catalog';
 import { TodayScreen } from '../screens/TodayScreen';
 import { AppStateProvider } from '../state/AppState';
@@ -10,9 +11,12 @@ import { DeviceProfileStore, MemoryProfileStore, MemoryReportsStore, type Profil
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
 
+// ZIP centres stand in for the server's list of every US ZIP code.
+const CATALOG = { ...EMPTY_CATALOG, zipCentroids: MONTGOMERY_ZIPS };
+
 async function launch(profileStore = new MemoryProfileStore(), repo = new MemoryListingRepo(), now?: string) {
   await render(
-    <AppStateProvider catalog={EMPTY_CATALOG} profileStore={profileStore} reportsStore={new MemoryReportsStore()} now={now}>
+    <AppStateProvider catalog={CATALOG} profileStore={profileStore} reportsStore={new MemoryReportsStore()} now={now}>
       <ListingsSourceProvider repo={repo}><TodayScreen /></ListingsSourceProvider>
     </AppStateProvider>,
   );
@@ -29,14 +33,14 @@ describe('Launch-ready shopper app', () => {
     await fireEvent.press(screen.getByRole('button', { name: '60–64' }));
     await fireEvent.press(screen.getByRole('switch', { name: 'AARP member' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Show my deals' }));
-    expect(await screen.findByText('Near 20854')).toBeTruthy();
+    expect(await screen.findByText('Within 10 miles of 20854')).toBeTruthy();
     expect(screen.getByText('Your details: 60–64 · AARP')).toBeTruthy();
     expect(store.current()).toEqual({ zip: '20854', bracket: '60-64', held: ['AARP'] });
   });
 
   it('a returning shopper goes straight to their deals', async () => {
     await launch(new MemoryProfileStore({ zip: '20850', bracket: '65+', held: [] }));
-    expect(await screen.findByText('Near 20850')).toBeTruthy();
+    expect(await screen.findByText('Within 10 miles of 20850')).toBeTruthy();
     expect(screen.queryByText('Find discounts you can use today')).toBeNull();
   });
 

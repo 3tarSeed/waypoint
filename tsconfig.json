@@ -8,6 +8,7 @@
   },
   "exclude": [
     "portal",
+    "supabase/functions",
     "node_modules"
   ]
 }

@@ -1,6 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { NEARBY_MILES } from '../../shared/listings/visibility';
 import type { Catalog } from '../domain/catalog';
-import type { AgeBracket, Membership, Report } from '../domain/types';
+import type { AgeBracket, Membership, Report, Store } from '../domain/types';
+import { CatalogNearby, type Centre, type NearbySource } from './nearby';
 import { BLANK_PROFILE, type NewReport, type Profile, type ProfileStore, type ReportsStore } from './stores';
 
 type AppStateValue = {
@@ -19,8 +21,14 @@ type AppStateValue = {
   addReport(r: NewReport): string;
   undoReport(key: string): void;
   now: string;
+  /** The company catalog plus the chain stores near the shopper and their ZIP's centre. */
   catalog: Catalog;
+  /** Nearby stores: 'unknown' means the ZIP doesn't exist; 'error' means they couldn't be loaded (try again). */
+  areaStatus: AreaStatus;
+  retryArea(): void;
 };
+
+export type AreaStatus = 'loading' | 'ready' | 'unknown' | 'error';
 
 const Ctx = createContext<AppStateValue | null>(null);
 
@@ -35,8 +43,38 @@ function useNow(fixed?: string) {
   return fixed ?? now;
 }
 
-export function AppStateProvider({ children, catalog, profileStore, reportsStore, now: fixedNow }: {
-  children: React.ReactNode; catalog: Catalog; profileStore: ProfileStore; reportsStore: ReportsStore; now?: string;
+/** Loads the ZIP's centre and the chains' stores within the nearby distance whenever the ZIP changes. */
+function useArea(zip: string, catalog: Catalog, source: NearbySource) {
+  const [area, setArea] = useState<{ zip: string; status: AreaStatus; centre: Centre | null; stores: Store[] }>(
+    { zip: '', status: 'loading', centre: null, stores: [] },
+  );
+  const [attempt, setAttempt] = useState(0);
+  const brandIds = useMemo(() => [...new Set(catalog.offers.filter((o) => !o.nationwide).map((o) => o.brandId))], [catalog]);
+  useEffect(() => {
+    if (!/^\d{5}$/.test(zip)) return;
+    let live = true;
+    setArea((a) => (a.zip === zip ? { ...a, status: a.status === 'ready' ? 'ready' : 'loading' } : { zip, status: 'loading', centre: null, stores: [] }));
+    source.load(zip, NEARBY_MILES, brandIds).then(
+      (r) => { if (live) setArea({ zip, status: r.centre ? 'ready' : 'unknown', centre: r.centre, stores: r.stores }); },
+      () => { if (live) setArea((a) => ({ ...a, zip, status: a.zip === zip && a.status === 'ready' ? 'ready' : 'error' })); },
+    );
+    return () => { live = false; };
+  }, [zip, source, brandIds, attempt]);
+  const merged = useMemo<Catalog>(() => {
+    if (area.zip !== zip || !area.centre) return catalog;
+    const known = new Set(catalog.stores.map((x) => x.id));
+    return {
+      ...catalog,
+      stores: [...catalog.stores, ...area.stores.filter((x) => !known.has(x.id))],
+      zipCentroids: { ...catalog.zipCentroids, [zip]: area.centre },
+    };
+  }, [catalog, area, zip]);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  return { catalog: merged, status: area.zip === zip ? area.status : ('loading' as AreaStatus), retry };
+}
+
+export function AppStateProvider({ children, catalog, profileStore, reportsStore, nearby, now: fixedNow }: {
+  children: React.ReactNode; catalog: Catalog; profileStore: ProfileStore; reportsStore: ReportsStore; nearby?: NearbySource; now?: string;
 }) {
   const now = useNow(fixedNow);
   const [ready, setReady] = useState(false);
@@ -75,6 +113,9 @@ export function AppStateProvider({ children, catalog, profileStore, reportsStore
     p.id.then((id) => { if (id) reportsStore.remove(id).catch(() => {}); });
   }, [reportsStore]);
 
+  const source = useMemo(() => nearby ?? new CatalogNearby(catalog), [nearby, catalog]);
+  const area = useArea(profile.zip ?? '', catalog, source);
+
   const setZip = useCallback((zip: string) => update((p) => ({ ...p, zip })), [update]);
   const setBracket = useCallback((bracket: AgeBracket) => update((p) => ({ ...p, bracket })), [update]);
   const toggleMembership = useCallback(
@@ -85,8 +126,8 @@ export function AppStateProvider({ children, catalog, profileStore, reportsStore
   const value = useMemo(() => ({
     ready, needsSetup: !profile.zip || !profile.bracket,
     zip: profile.zip ?? '', setZip, bracket: profile.bracket ?? '65+', setBracket, held: profile.held, toggleMembership,
-    reports, addReport, undoReport, now, catalog,
-  }), [ready, profile, setZip, setBracket, toggleMembership, reports, addReport, undoReport, now, catalog]);
+    reports, addReport, undoReport, now, catalog: area.catalog, areaStatus: area.status, retryArea: area.retry,
+  }), [ready, profile, setZip, setBracket, toggleMembership, reports, addReport, undoReport, now, area]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

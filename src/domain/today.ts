@@ -1,5 +1,6 @@
 import { brandIn, type Catalog } from './catalog';
 import type { PublicListing } from '../../shared/listings/types';
+import { NEARBY_MILES } from '../../shared/listings/visibility';
 import { businessRows } from './businessRows';
 import { eligibility, type Eligibility } from './eligibility';
 import { storeStatus } from './evidence';
@@ -36,7 +37,7 @@ export type DealContext = {
 export function allRows(ctx: DealContext): DealRow[] {
   const { offers, stores, zipCentroids } = ctx.catalog;
   const center = zipCentroids[ctx.zip];
-  const radius = ctx.radiusMiles ?? 25;
+  const radius = ctx.radiusMiles ?? NEARBY_MILES;
   const rows: DealRow[] = [];
   for (const offer of offers) {
     const elig = eligibility(offer, ctx.bracket, ctx.held);

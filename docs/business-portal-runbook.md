@@ -73,3 +73,24 @@ mobile "Private Test Handyman" serving 20850/20852/20854).
 - Company deals: `src/data/nationwide.ts` (8 nationwide deals, each with its official page and a checked date).
   **Re-check every deal against its source page at least monthly**, and update `CHECKED`.
 - The fictional sample catalog lives only in tests (`src/testing/SampleAppState.tsx`).
+
+## Store locations, nationwide (Dec 2)
+
+- "Nearby" means **within 10 miles** of the shopper's ZIP code (`NEARBY_MILES` in `shared/listings/visibility.ts`),
+  for chain stores and for storefront businesses alike.
+- ZIP centres: table `zip_centroids`, every US ZIP code (33,791) from the Census Bureau 2025 Gazetteer (public data).
+  A ZIP that isn't there gets "We couldn't find ZIP code …" in the app and blocks a business listing.
+- Chain stores: table `chain_stores`, from All the Places (CC0), read through `stores_near(zip, miles, brands)`.
+  Loaded Dec 2: Kohl's 1,148 · Ross 1,996 · Denny's 1,225 · AMC 519. Michaels: the latest run had no data,
+  so the Michaels deal stays company-wide until its stores load.
+- In-store deals (Kohl's, Ross, Denny's, AMC) show only at a real store within 10 miles. Travel deals and
+  Michaels stay nationwide.
+- Loader: edge function `waypoint-loader` (`supabase/functions/waypoint-loader`). Run it only from SQL:
+  `select private.call_loader('job=stores&brand=<id>&spider=<file>')`, one chain at a time (two at once run out of room).
+  `job=list&match=<regex>` finds a chain's spider file (use `%7C` for `|`). The key lives only in `private.loader_key`.
+- Monthly refresh: pg_cron jobs `waypoint-stores-*` on the 2nd of each month, 09:05–09:45 UTC; ZIPs on 2 January.
+  A bad or empty run never wipes a chain: the loader keeps the old list if the new one is empty or under 60%.
+- Check a refresh: `select brand_id, count(*) from chain_stores group by 1;` and
+  `select id, status_code, content from net._http_response order by id desc limit 6;`
+- If a request sits in `net.http_request_queue` and never runs: `select net.worker_restart();`
+- Adding a chain: add its offer with `nationwide: false`, find its spider, load it once, add a cron job.

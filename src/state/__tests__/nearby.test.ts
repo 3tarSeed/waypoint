@@ -1,0 +1,46 @@
+import { cityName, rowToStore, SupabaseNearby } from '../nearby';
+
+describe('Nearby stores from Supabase', () => {
+  it('shows chain store cities the same way, whatever case they arrive in', () => {
+    expect(cityName('BETHESDA')).toBe('Bethesda');
+    expect(cityName('SILVER SPRING')).toBe('Silver Spring');
+    expect(cityName("COEUR D'ALENE")).toBe("Coeur D'Alene");
+    expect(cityName('Rockville')).toBe('Rockville');
+    expect(cityName('McLean')).toBe('McLean');
+  });
+
+  it('turns a store row into an app store, with a callable phone number or none', () => {
+    const row = { id: 'ross:9', brand_id: 'ross', street: ' 12270 Rockville Pike ', city: 'ROCKVILLE', state: 'md', zip: '20852', lat: 39.05, lng: -77.12, phone: '(301) 555-0100' };
+    expect(rowToStore(row)).toEqual({ id: 'ross:9', brandId: 'ross', address: '12270 Rockville Pike', city: 'Rockville', state: 'MD', zip: '20852', lat: 39.05, lng: -77.12, phone: '+13015550100' });
+    expect(rowToStore({ ...row, phone: '+1 301-555-0100' }).phone).toBe('+13015550100');
+    expect(rowToStore({ ...row, phone: 'call us' }).phone).toBe('');
+    expect(rowToStore({ ...row, phone: null, city: null, street: null }).phone).toBe('');
+  });
+
+  function fakeClient(centre: { lat: number; lng: number } | null, rows: unknown[] = [], fail = false) {
+    const calls: unknown[] = [];
+    return {
+      calls,
+      from: (t: string) => ({ select: () => ({ eq: (_c: string, v: string) => ({ maybeSingle: async () => { calls.push([t, v]); return { data: centre, error: fail ? new Error('down') : null }; } }) }) }),
+      rpc: async (fn: string, args: Record<string, unknown>) => { calls.push([fn, args]); return { data: rows as never, error: null }; },
+    };
+  }
+
+  it('looks up the ZIP, then the stores within the distance for the chains asked for', async () => {
+    const c = fakeClient({ lat: 39, lng: -77 }, [{ id: 'kohls:1', brand_id: 'kohls', street: '1 A St', city: 'X', state: 'MD', zip: '20850', lat: 39, lng: -77, phone: null }]);
+    const area = await new SupabaseNearby(c).load('20854', 10, ['kohls']);
+    expect(c.calls).toEqual([['zip_centroids', '20854'], ['stores_near', { p_zip: '20854', p_miles: 10, p_brands: ['kohls'] }]]);
+    expect(area.centre).toEqual({ lat: 39, lng: -77 });
+    expect(area.stores.map((s) => s.id)).toEqual(['kohls:1']);
+  });
+
+  it('a ZIP that does not exist has no centre and no stores, without asking for stores', async () => {
+    const c = fakeClient(null);
+    expect(await new SupabaseNearby(c).load('00000', 10, ['kohls'])).toEqual({ centre: null, stores: [] });
+    expect(c.calls).toHaveLength(1);
+  });
+
+  it('a failed lookup is an error, not "no such ZIP"', async () => {
+    await expect(new SupabaseNearby(fakeClient(null, [], true)).load('20854', 10, ['kohls'])).rejects.toThrow('down');
+  });
+});

@@ -25,7 +25,7 @@ export const stores: Store[] = [
   { id: 's-pharmacy-potomac', brandId: 'b-pharmacy', address: '400 Sample Ln', city: 'Potomac', state: 'MD', zip: '20854', lat: 39.03, lng: -77.2, phone: '+13015550104' },
   { id: 's-pharmacy-rockville', brandId: 'b-pharmacy', address: '410 Sample Ln', city: 'Rockville', state: 'MD', zip: '20852', lat: 39.06, lng: -77.12, phone: '+13015550105' },
   { id: 's-fuel-rockville', brandId: 'b-fuel', address: '500 Sample Pike', city: 'Rockville', state: 'MD', zip: '20852', lat: 39.07, lng: -77.13, phone: '+13015550106' },
-  { id: 's-pancake-columbus', brandId: 'b-pancake', address: '600 Sample Hwy', city: 'Columbus', state: 'MT', zip: '59019', lat: 45.637, lng: -109.252, phone: '+14065550107' },
+  { id: 's-pancake-columbus', brandId: 'b-pancake', address: '600 Sample Hwy', city: 'Columbus', state: 'MT', zip: '59019', lat: 45.58, lng: -109.33, phone: '+14065550107' },
 ];
 
 export const offers: Offer[] = [

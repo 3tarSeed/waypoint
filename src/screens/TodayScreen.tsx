@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { NEARBY_MILES } from '../../shared/listings/visibility';
 import { DealCard } from '../components/DealCard';
 import { PinIcon } from '../components/Icons';
 import { Button, SectionHeading, Wordmark, s as ui } from '../components/ui';
@@ -63,7 +64,7 @@ function ZipBar() {
     <View style={st.zipRow}>
       <View style={st.zipLabel}>
         <PinIcon />
-        <Text style={st.zipText}>{`Near ${zip}`}</Text>
+        <Text style={st.zipText}>{`Within ${NEARBY_MILES} miles of ${zip}`}</Text>
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel="Change ZIP" onPress={() => { setDraft(zip); setEditing(true); }} style={st.linkBtn}>
         <Text style={st.linkText}>Change</Text>
@@ -184,13 +185,39 @@ export function TodayScreen() {
   return <Deals />;
 }
 
+/** Says when the shopper's area isn't ready: a ZIP that doesn't exist, stores still loading, or a failed load. */
+function AreaNotice() {
+  const { zip, areaStatus, retryArea } = useAppState();
+  if (areaStatus === 'ready') return null;
+  if (areaStatus === 'loading') {
+    return (
+      <View style={st.zipLabel}>
+        <ActivityIndicator color={colors.navy} />
+        <Text style={ui.body}>Finding stores near you…</Text>
+      </View>
+    );
+  }
+  return (
+    <View style={st.notice}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={2} style={st.noticeTitle}>
+        {areaStatus === 'unknown' ? `We couldn't find ZIP code ${zip}.` : "We couldn't load stores near you."}
+      </Text>
+      <Text style={ui.body}>
+        {areaStatus === 'unknown' ? 'Check the number and tap Change above. Nationwide offers are still shown below.' : 'Check your internet connection and try again. Nationwide offers are still shown below.'}
+      </Text>
+      {areaStatus === 'error' && <Button label="Try again" variant="secondary" onPress={retryArea} />}
+    </View>
+  );
+}
+
 function Deals() {
-  const { zip, bracket, held, reports, now, catalog } = useAppState();
-  const { listings, refresh } = useListings();
+  const { zip, bracket, held, reports, now, catalog, areaStatus, retryArea } = useAppState();
+  const { listings, refresh: refreshListings } = useListings();
+  const refresh = () => { refreshListings(); retryArea(); };
   const [category, setCategory] = useState<Category>('local');
   const t = todaySections({ catalog, zip, bracket, held, reports, now, category, listings });
   const noneNearby = t.reportedWorking.length === 0 && t.callToConfirm.length === 0;
-  const showEmpty = category === 'local' && !t.hasConfirmedNearby;
+  const showEmpty = category === 'local' && !t.hasConfirmedNearby && areaStatus === 'ready';
   const emptyText = !noneNearby
     ? 'The nearby deals below come from the companies themselves. Ask before you pay, then tell us whether it worked.'
     : t.nationwide.length > 0
@@ -208,6 +235,7 @@ function Deals() {
           ))}
         </View>
         <YourDetails />
+        <AreaNotice />
 
         {showEmpty && (
           <View style={st.notice}>
