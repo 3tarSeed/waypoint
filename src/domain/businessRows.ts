@@ -36,7 +36,7 @@ export function businessRows(listings: PublicListing[], ctx: DealContext): DealR
     const store = l.kind === 'online' ? null : businessStore(l, v.servesArea);
     rows.push({
       offer, brand: { id: l.id, name: l.name }, store, miles: v.miles, status: storeStatus(offer.id, store?.id ?? 'online', ctx.reports, ctx.now),
-      eligibility: elig, usableToday: true, source: 'business', servesArea: v.servesArea,
+      eligibility: elig, usableToday: true, source: 'business', servesArea: v.servesArea, photos: l.photos ?? [],
     });
   }
   return rows;

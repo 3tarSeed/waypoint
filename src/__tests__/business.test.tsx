@@ -145,3 +145,34 @@ describe('Business listings in the app', () => {
     expect(screen.getByText('Enter code WAYPOINT60 at checkout.')).toBeTruthy();
   });
 });
+
+describe('Listing photos for shoppers', () => {
+  const PHOTO_BASE = 'https://jdedulnhjbgeobvaqedj.supabase.co/storage/v1/object/public/listing-photos/';
+  async function withPhotos(photos: string[]) {
+    const repo = new MemoryListingRepo();
+    const b = await repo.create('bakery-owner', { ...SAMPLE_BAKERY, photos });
+    await repo.publish('bakery-owner', b.id);
+    return { repo, id: b.id };
+  }
+
+  it("the deal card shows the business's first photo", async () => {
+    const { repo, id } = await withPhotos(['bakery-owner/a.jpg', 'bakery-owner/b.jpg']);
+    await mount(repo, <TodayScreen />);
+    const card = await screen.findByTestId(`card-${id}-store`);
+    const img = within(card).getByLabelText('Photo from Sample Bakery');
+    expect(img.props.source).toEqual({ uri: `${PHOTO_BASE}bakery-owner/a.jpg` });
+  });
+
+  it('a deal without photos shows no picture', async () => {
+    const { repo, id } = await withPhotos([]);
+    await mount(repo, <TodayScreen />);
+    const card = await screen.findByTestId(`card-${id}-store`);
+    expect(within(card).queryByLabelText(/^Photo/)).toBeNull();
+  });
+
+  it("the deal's page shows every photo", async () => {
+    const { repo, id } = await withPhotos(['bakery-owner/a.jpg', 'bakery-owner/b.jpg', 'bakery-owner/c.jpg']);
+    await mount(repo, <DealDetailScreen offerId={id} storeId="store" />);
+    for (const n of [1, 2, 3]) expect(await screen.findByLabelText(`Photo ${n} of 3 from Sample Bakery`)).toBeTruthy();
+  });
+});

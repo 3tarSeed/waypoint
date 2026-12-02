@@ -3,6 +3,7 @@ import type { ListingRepo } from '../../shared/listings/repo';
 import type { BusinessListing } from '../../shared/listings/types';
 import type { PortalAuth } from './auth';
 import { ListingForm } from './screens/ListingForm';
+import type { PortalPhotos } from './screens/PhotosField';
 import { MyListings } from './screens/MyListings';
 import { SignIn } from './screens/SignIn';
 
@@ -18,7 +19,7 @@ function takeLinkError(): string | null {
 
 const SAMPLE_NOTICE = 'Sample data: this is a test version. Listings here are fictional and only visible to testers.';
 
-export function App({ repo, auth, notice = SAMPLE_NOTICE }: { repo: ListingRepo; auth: PortalAuth; notice?: string }) {
+export function App({ repo, auth, notice = SAMPLE_NOTICE, photos }: { repo: ListingRepo; auth: PortalAuth; notice?: string; photos?: PortalPhotos }) {
   const [user, setUser] = useState(auth.current());
   const [view, setView] = useState<View>({ name: 'list' });
   const [linkError] = useState(takeLinkError);
@@ -48,7 +49,7 @@ export function App({ repo, auth, notice = SAMPLE_NOTICE }: { repo: ListingRepo;
         <MyListings repo={repo} ownerId={user.ownerId} onAdd={() => setView({ name: 'form', editing: null })} onEdit={(l) => setView({ name: 'form', editing: l })} />
       )}
       {user && view.name === 'form' && (
-        <ListingForm repo={repo} ownerId={user.ownerId} editing={view.editing} onDone={() => setView({ name: 'list' })} />
+        <ListingForm repo={repo} ownerId={user.ownerId} editing={view.editing} photos={photos} onDone={() => setView({ name: 'list' })} />
       )}
     </div>
   );

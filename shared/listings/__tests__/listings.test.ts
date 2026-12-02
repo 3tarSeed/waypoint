@@ -8,7 +8,7 @@ import { toPublic, type BusinessListing, type ListingInput } from '../types';
 export const handymanInput: ListingInput = {
   name: 'Sample Handyman Service', phone: '(301) 555-0188', street: '12 Sample Ct', city: 'Rockville', state: 'MD', zip: '20850',
   kind: 'service_area', category: 'Home repair', product: 'Small home repairs', savings: '15% off labor', minAge: 62,
-  when: 'Weekdays', howToClaim: 'Mention Waypoint when you book.', servedZips: ['20850'],
+  when: 'Weekdays', howToClaim: 'Mention Waypoint when you book.', servedZips: ['20850'], photos: [],
 };
 const live = (over: Partial<BusinessListing>): BusinessListing => ({
   ...handymanInput, id: 'b1', ownerId: 'o1', status: 'live', checks: [], updatedAt: '2026-12-01T12:00:00Z', ...over,

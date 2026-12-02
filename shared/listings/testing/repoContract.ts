@@ -5,7 +5,7 @@ import type { ListingInput } from '../types';
 export const sampleInput: ListingInput = {
   name: 'Sample Handyman Service', phone: '(301) 555-0188', street: '12 Sample Ct', city: 'Rockville', state: 'MD', zip: '20850',
   kind: 'service_area', category: 'Home repair', product: 'Small home repairs', savings: '15% off labor', minAge: 62,
-  when: 'Weekdays', howToClaim: 'Mention Waypoint when you book.', servedZips: ['20850', '20877'],
+  when: 'Weekdays', howToClaim: 'Mention Waypoint when you book.', servedZips: ['20850', '20877'], photos: [],
 };
 
 /** Shared behavior every ListingRepo must have (memory, HTTP, Supabase). */

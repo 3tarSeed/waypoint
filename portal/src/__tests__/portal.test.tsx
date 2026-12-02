@@ -229,3 +229,55 @@ describe('Portal listings list', () => {
     expect(screen.getByRole('button', { name: 'Pause Sample Handyman Service' })).toBeInTheDocument();
   });
 });
+
+describe('Listing photos on the website', () => {
+  async function start() {
+    const { MemoryPhotoStore } = await import('../../../shared/listings/photos');
+    const repo = new MemoryListingRepo();
+    const store = new MemoryPhotoStore();
+    render(<App repo={repo} auth={new DemoAuth()} photos={{ store, shrink: async (f: File) => f, url: (p: string) => `https://photos.test/${p}` }} />);
+    const user = userEvent.setup();
+    await signIn(user);
+    await fillHandyman(user);
+    return { repo, store, user };
+  }
+  const file = (n: number) => new File([new Uint8Array([n])], `p${n}.jpg`, { type: 'image/jpeg' });
+
+  it('a business adds up to 3 photos and they go live with the deal', async () => {
+    const { repo, user } = await start();
+    expect(screen.getByText('Photos (optional, up to 3)')).toBeInTheDocument();
+    for (let n = 1; n <= 3; n++) {
+      await user.upload(screen.getByLabelText('Add a photo'), file(n));
+      expect(await screen.findByAltText(`Photo ${n}`)).toBeInTheDocument();
+    }
+    expect(screen.queryByLabelText('Add a photo')).toBeNull();
+    expect(screen.getByText('You have added 3 photos, the most allowed.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    await screen.findByText('Live');
+    expect((await repo.liveListings())[0].photos).toHaveLength(3);
+  });
+
+  it('removing a photo deletes the file once the listing is saved', async () => {
+    const { repo, store, user } = await start();
+    await user.upload(screen.getByLabelText('Add a photo'), file(1));
+    await user.upload(await screen.findByLabelText('Add a photo'), file(2));
+    await screen.findByAltText('Photo 2');
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    await user.click(await screen.findByRole('button', { name: 'Edit Sample Handyman Service' }));
+    const [first, second] = (await repo.liveListings())[0].photos;
+    await user.click(screen.getByRole('button', { name: 'Remove photo 1' }));
+    expect(store.paths()).toContain(first);
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await screen.findByText('Live');
+    expect((await repo.liveListings())[0].photos).toEqual([second]);
+    expect(store.paths()).toEqual([second]);
+  });
+
+  it('a failed upload says so', async () => {
+    const { store, user } = await start();
+    vi.spyOn(store, 'upload').mockRejectedValueOnce(new Error('offline'));
+    await user.upload(screen.getByLabelText('Add a photo'), file(1));
+    expect(await screen.findByText("Couldn't add the photo. Check your connection and try again.")).toBeInTheDocument();
+    expect(screen.queryByAltText('Photo 1')).toBeNull();
+  });
+});

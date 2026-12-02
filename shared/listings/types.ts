@@ -23,10 +23,14 @@ export interface ListingInput {
   when: string;
   howToClaim: string;
   servedZips: string[];
+  /** Storage paths ("<owner id>/<file>") in the listing-photos bucket, up to MAX_PHOTOS. Optional; live as soon as saved. */
+  photos: string[];
 }
 
+export const MAX_PHOTOS = 3;
+
 export const INPUT_KEYS = [
-  'name', 'phone', 'street', 'city', 'state', 'zip', 'kind', 'category', 'product', 'savings', 'minAge', 'when', 'howToClaim', 'servedZips',
+  'name', 'phone', 'street', 'city', 'state', 'zip', 'kind', 'category', 'product', 'savings', 'minAge', 'when', 'howToClaim', 'servedZips', 'photos',
 ] as const satisfies readonly (keyof ListingInput)[];
 
 /** Only the fields a business may write. Anything else in a request (id, owner, status, checks) is dropped. */
@@ -62,12 +66,13 @@ export interface PublicListing {
   when: string;
   howToClaim: string;
   servedZips: string[];
+  photos: string[];
 }
 
 export function toPublic(l: BusinessListing): PublicListing {
   return {
     id: l.id, name: l.name, phone: l.phone, street: hidesStreet(l.kind) ? null : l.street, city: l.city, state: l.state,
     zip: l.zip, kind: l.kind, category: l.category, product: l.product, savings: l.savings, minAge: l.minAge, when: l.when,
-    howToClaim: l.howToClaim, servedZips: l.servedZips,
+    howToClaim: l.howToClaim, servedZips: l.servedZips, photos: l.photos ?? [],
   };
 }

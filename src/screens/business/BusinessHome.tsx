@@ -14,12 +14,16 @@ import { BusinessAuthError, type BusinessAuth, type BusinessUser } from '../../b
 import { Button, s as ui } from '../../components/ui';
 import { CompassLogo } from '../../components/Icons';
 import { useListings } from '../../state/ListingsSource';
+import type { PhotoStore } from '../../../shared/listings/photos';
+import { PhotosField } from './PhotosField';
 import { colors, fonts } from '../../theme';
 
 type View_ = { name: 'list' } | { name: 'form'; editing?: BusinessListing };
 
 /** The business side of the app: sign in with an emailed code, then add, edit, pause and resume listings. */
-export function BusinessHome({ auth, repo }: { auth: BusinessAuth; repo: ListingRepo }) {
+type PhotoProps = { photos: PhotoStore; pickPhoto(): Promise<ArrayBuffer | null>; photoUrl(path: string): string };
+
+export function BusinessHome({ auth, repo, photos, pickPhoto, photoUrl }: { auth: BusinessAuth; repo: ListingRepo } & PhotoProps) {
   const router = useRouter();
   const [user, setUser] = useState<BusinessUser | null>(auth.current());
   const [ready, setReady] = useState(auth.ready());
@@ -87,7 +91,7 @@ export function BusinessHome({ auth, repo }: { auth: BusinessAuth; repo: Listing
             <MyListings repo={repo} user={user} onAdd={() => setView({ name: 'form' })} onEdit={(l) => setView({ name: 'form', editing: l })} />
           )}
           {user && view.name === 'form' && (
-            <ListingForm repo={repo} user={user} editing={view.editing} onDone={closeForm} onCancel={guard(closeForm)} onDirtyChange={setDirty} />
+            <ListingForm repo={repo} user={user} editing={view.editing} photoProps={{ photos, pickPhoto, photoUrl }} onDone={closeForm} onCancel={guard(closeForm)} onDirtyChange={setDirty} />
           )}
         </ScrollView>
       </KeyboardAvoidingView>
@@ -196,8 +200,9 @@ function MyListings({ repo, user, onAdd, onEdit }: {
   );
 }
 
-function ListingForm({ repo, user, editing, onDone, onCancel, onDirtyChange }: {
-  repo: ListingRepo; user: BusinessUser; editing?: BusinessListing; onDone(): void; onCancel(): void; onDirtyChange(dirty: boolean): void;
+function ListingForm({ repo, user, editing, photoProps, onDone, onCancel, onDirtyChange }: {
+  repo: ListingRepo; user: BusinessUser; editing?: BusinessListing; photoProps: PhotoProps;
+  onDone(): void; onCancel(): void; onDirtyChange(dirty: boolean): void;
 }) {
   // Keep only the listing's own fields, so a save never echoes back a stale status, owner or id.
   const [f, setF] = useState<ListingInput>(() =>
@@ -257,6 +262,8 @@ function ListingForm({ repo, user, editing, onDone, onCancel, onDirtyChange }: {
       inFlight.current = false;
       setSaving(false);
     }
+    // Files of removed photos are deleted only once the listing no longer points at them.
+    for (const p of editing?.photos ?? []) if (!i.photos.includes(p)) photoProps.photos.remove(p).catch(() => {});
     onDone();
   };
 
@@ -290,6 +297,10 @@ function ListingForm({ repo, user, editing, onDone, onCancel, onDirtyChange }: {
           {parsed.rejected.length > 0 && <Text accessibilityLiveRegion="polite" style={st.error}>Not a ZIP code: {parsed.rejected.join(', ')}</Text>}
         </View>
       )}
+      <PhotosField
+        ownerId={user.ownerId} photos={f.photos} onChange={(next) => setF((p) => ({ ...p, photos: next }))}
+        store={photoProps.photos} pick={photoProps.pickPhoto} url={photoProps.photoUrl} disabled={saving}
+      />
       {offlineWarning.length > 0 && (
         <View accessible accessibilityRole="alert" style={st.problems}>
           <Text style={st.errorTitle}>Saving this will take your deal off Waypoint until you fix:</Text>

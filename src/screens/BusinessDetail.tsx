@@ -1,10 +1,12 @@
 import React from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { CheckIcon, InfoIcon, PhoneIcon } from '../components/Icons';
 import { ReportPanel } from '../components/ReportPanel';
 import { Button, SampleBanner, s as ui } from '../components/ui';
+import { photoUrl } from '../../shared/listings/photos';
+import { SUPABASE_URL } from '../../shared/listings/supabaseConfig';
 import { businessOffer } from '../domain/businessRows';
 import { eligibility } from '../domain/eligibility';
 import { storeStatus } from '../domain/evidence';
@@ -47,6 +49,10 @@ export function BusinessDetail({ listingId, kind }: { listingId: string; kind: '
           <Text style={st.backText}>‹ Back</Text>
         </Pressable>
         <SampleBanner text="Sample data: this business and offer are fictional." />
+        {l.photos.map((p, i) => (
+          <Image key={p} accessibilityLabel={`Photo ${i + 1} of ${l.photos.length} from ${l.name}`}
+            source={{ uri: photoUrl(SUPABASE_URL, p) }} style={st.photo} resizeMode="cover" />
+        ))}
         <View style={{ gap: 4 }}>
           <Text accessibilityRole="header" maxFontSizeMultiplier={2.5} style={st.h1}>{l.savings}</Text>
           <Text maxFontSizeMultiplier={2} style={st.brand}>{l.name}</Text>
@@ -104,6 +110,7 @@ export function BusinessDetail({ listingId, kind }: { listingId: string; kind: '
 }
 
 const st = StyleSheet.create({
+  photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: 14, backgroundColor: colors.border },
   safe: { flex: 1, backgroundColor: colors.ivory },
   content: { padding: 20, gap: 16, paddingBottom: 48 },
   back: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' },

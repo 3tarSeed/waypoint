@@ -4,7 +4,7 @@ import type { BusinessListing, ListingInput, ListingKind } from './types';
 
 export const EMPTY_INPUT: ListingInput = {
   name: '', phone: '', street: '', city: '', state: '', zip: '', kind: 'storefront', category: '', product: '', savings: '',
-  minAge: 60, when: '', howToClaim: '', servedZips: [],
+  minAge: 60, when: '', howToClaim: '', servedZips: [], photos: [],
 };
 
 export const KINDS: { value: ListingKind; label: string }[] = [

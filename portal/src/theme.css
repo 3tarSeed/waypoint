@@ -31,3 +31,12 @@ button:disabled { opacity: .5; }
 
 .required::after { content: ' *'; color: var(--warn); font-weight: 700; }
 input:user-invalid, textarea:user-invalid { border-color: var(--warn); box-shadow: 0 0 0 2px rgba(160, 50, 30, 0.25); }
+
+/* Listing photos */
+.label { font-weight: 700; margin: 0; }
+.photo-row { display: flex; align-items: center; gap: .8rem; }
+.thumb { width: 6rem; height: 6rem; object-fit: cover; border-radius: .6rem; background: #e6e2d8; }
+.file-button { display: inline-flex; align-items: center; justify-content: center; position: relative; min-height: 3rem; padding: .5rem 1.2rem;
+  border-radius: 1.5rem; cursor: pointer; justify-self: start; }
+.file-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.file-button:focus-within { outline: 3px solid var(--gold, #AE7B36); outline-offset: 2px; }

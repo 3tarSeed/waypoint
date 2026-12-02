@@ -4,6 +4,7 @@ import { AccessibilityInfo } from 'react-native';
 import { SignedOutError } from '../../shared/listings/repo';
 import { MemoryListingRepo } from '../../shared/listings/memoryRepo';
 import { SAMPLE_HANDYMAN } from '../../shared/listings/sampleBusinesses';
+import { MemoryPhotoStore } from '../../shared/listings/photos';
 import { BusinessAuthError, SupabaseBusinessAuth, type BusinessAuth } from '../business/auth';
 import { BusinessHome } from '../screens/business/BusinessHome';
 import { AppStateProvider } from '../state/AppState';
@@ -37,8 +38,11 @@ function fakeSupabase(saved: Session = null) {
   return { client: { auth } as never, auth };
 }
 
+const mockPick = jest.fn(async (): Promise<ArrayBuffer | null> => new Uint8Array([255, 216, 255]).buffer);
+let photoStore = new MemoryPhotoStore();
+beforeEach(() => { photoStore = new MemoryPhotoStore(); mockPick.mockClear(); });
 const mount = async (auth: BusinessAuth, repo = new MemoryListingRepo()) => {
-  await render(<BusinessHome auth={auth} repo={repo} />);
+  await render(<BusinessHome auth={auth} repo={repo} photos={photoStore} pickPhoto={mockPick} photoUrl={(p) => `https://photos.test/${p}`} />);
   return repo;
 };
 
@@ -392,7 +396,7 @@ describe('Shoppers see business changes straight away', () => {
     await render(
       <ListingsSourceProvider repo={repo}>
         <Probe />
-        <BusinessHome auth={new SupabaseBusinessAuth(fakeSupabase().client)} repo={repo} />
+        <BusinessHome auth={new SupabaseBusinessAuth(fakeSupabase().client)} repo={repo} photos={photoStore} pickPhoto={mockPick} photoUrl={(p) => p} />
       </ListingsSourceProvider>,
     );
     const live = () => Number(screen.getByTestId('shopper-count').props.children);
@@ -472,5 +476,64 @@ describe('Polish: business mode', () => {
     }
     await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
     expect(dismiss).toHaveBeenCalled();
+  });
+});
+
+describe('Listing photos in the app', () => {
+  const startForm = async (repo = new MemoryListingRepo()) => {
+    await mount(new SupabaseBusinessAuth(fakeSupabase().client), repo);
+    await signIn();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a listing' }));
+    await fillHandyman();
+    return repo;
+  };
+
+  it('a business adds up to 3 photos, and they go live with the deal', async () => {
+    const repo = await startForm();
+    expect(screen.getByText('Photos (optional, up to 3)')).toBeTruthy();
+    for (let n = 1; n <= 3; n++) {
+      await fireEvent.press(screen.getByRole('button', { name: 'Add a photo' }));
+      expect(await screen.findByLabelText(`Photo ${n}`)).toBeTruthy();
+    }
+    expect(screen.queryByRole('button', { name: 'Add a photo' })).toBeNull();
+    expect(screen.getByText('You have added 3 photos, the most allowed.')).toBeTruthy();
+    expect(screen.getByLabelText('Photo 1').props.source).toEqual({ uri: `https://photos.test/${photoStore.paths()[0]}` });
+    await fireEvent.press(screen.getByRole('button', { name: 'Publish' }));
+    await screen.findByText('Live');
+    const [l] = await repo.liveListings();
+    expect(l.photos).toHaveLength(3);
+    expect(l.photos.every((p) => p.startsWith('owner-1/'))).toBe(true);
+  });
+
+  it('removing a photo takes it off the deal and deletes the file after saving', async () => {
+    const repo = await startForm();
+    await fireEvent.press(screen.getByRole('button', { name: 'Add a photo' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a photo' }));
+    await screen.findByLabelText('Photo 2');
+    await fireEvent.press(screen.getByRole('button', { name: 'Publish' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Edit Sample Handyman Service' }));
+    const [first, second] = (await repo.liveListings())[0].photos;
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove photo 1' }));
+    expect(photoStore.paths()).toContain(first); // kept until the change is saved
+    await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
+    await screen.findByText('Live');
+    expect((await repo.liveListings())[0].photos).toEqual([second]);
+    expect(photoStore.paths()).toEqual([second]);
+  });
+
+  it('closing the photo picker without choosing changes nothing', async () => {
+    await startForm();
+    mockPick.mockResolvedValueOnce(null);
+    await fireEvent.press(screen.getByRole('button', { name: 'Add a photo' }));
+    expect(screen.queryByLabelText('Photo 1')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('a failed upload says so and adds nothing', async () => {
+    await startForm();
+    jest.spyOn(photoStore, 'upload').mockRejectedValueOnce(new Error('offline'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Add a photo' }));
+    expect(await screen.findByText("Couldn't add the photo. Check your connection and try again.")).toBeTruthy();
+    expect(screen.queryByLabelText('Photo 1')).toBeNull();
   });
 });

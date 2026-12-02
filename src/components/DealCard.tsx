@@ -1,6 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { photoUrl } from '../../shared/listings/photos';
+import { SUPABASE_URL } from '../../shared/listings/supabaseConfig';
 import type { DealRow } from '../domain/today';
 import { colors, fonts } from '../theme';
 import { CheckIcon, InfoIcon, WarningIcon } from './Icons';
@@ -33,6 +35,9 @@ export function DealCard({ row }: { row: DealRow }) {
       onPress={() => router.push(dealHref(row) as never)}
       style={({ pressed }) => [st.card, pressed && { opacity: 0.85 }]}
     >
+      {row.photos?.[0] && (
+        <Image accessibilityLabel={`Photo from ${row.brand.name}`} source={{ uri: photoUrl(SUPABASE_URL, row.photos[0]) }} style={st.photo} resizeMode="cover" />
+      )}
       <Text maxFontSizeMultiplier={2} style={st.savings}>{row.offer.savings}</Text>
       <Text maxFontSizeMultiplier={2} style={st.meta}>
         {row.brand.name} · {place}
@@ -52,6 +57,7 @@ export function DealCard({ row }: { row: DealRow }) {
 
 const st = StyleSheet.create({
   card: { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 16, padding: 18, gap: 6 },
+  photo: { height: 170, marginTop: -18, marginHorizontal: -18, marginBottom: 8, borderTopLeftRadius: 15, borderTopRightRadius: 15, backgroundColor: colors.border },
   savings: { fontFamily: fonts.bold, fontSize: 27, lineHeight: 33, color: colors.navy },
   meta: { fontFamily: fonts.body, fontSize: 17, lineHeight: 24, color: colors.muted },
   claim: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 25, color: colors.navy, marginTop: 4 },

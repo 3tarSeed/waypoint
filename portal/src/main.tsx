@@ -2,9 +2,11 @@ import { createClient } from '@supabase/supabase-js';
 import { createRoot } from 'react-dom/client';
 import { HttpListingRepo } from '../../shared/listings/httpRepo';
 import { MemoryListingRepo } from '../../shared/listings/memoryRepo';
+import { SupabasePhotoStore, photoUrl } from '../../shared/listings/photos';
 import { SupabaseListingRepo } from '../../shared/listings/supabaseRepo';
 import { App } from './App';
 import { DemoAuth, SupabaseAuth } from './auth';
+import { shrinkInBrowser } from './screens/PhotosField';
 import './theme.css';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -18,6 +20,7 @@ if (url && key) {
     <App
       repo={new SupabaseListingRepo(sb)}
       auth={new SupabaseAuth(sb, window.location.origin)}
+      photos={{ store: new SupabasePhotoStore(sb), shrink: shrinkInBrowser, url: (p) => photoUrl(url, p) }}
       notice="Early version. Your listing appears in the Waypoint test app for shoppers in the ZIP codes you serve."
     />,
   );

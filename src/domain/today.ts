@@ -17,6 +17,8 @@ export type DealRow = {
   usableToday: boolean;
   source?: 'catalog' | 'business';
   servesArea?: boolean;
+  /** Storage paths of the business's photos (business listings only). */
+  photos?: string[];
 };
 
 export type DealContext = {

@@ -3,6 +3,7 @@ import type { ListingRepo } from '../../../shared/listings/repo';
 import { EMPTY_INPUT, FIELDS, KINDS, REQUIRED_NOTE, SAVE_FAILED, ZIPS_FIELD } from '../../../shared/listings/form';
 import { INPUT_KEYS, servesZips, type BusinessListing, type ListingInput } from '../../../shared/listings/types';
 import { parseZips } from '../../../shared/listings/zips';
+import { PhotosField, type PortalPhotos } from './PhotosField';
 
 /** Every field is required and shows an example under its label (kept visible while typing, unlike a placeholder). */
 function Field({ id, label, value, onChange, type = 'text', hint, inputMode }: {
@@ -18,7 +19,9 @@ function Field({ id, label, value, onChange, type = 'text', hint, inputMode }: {
   );
 }
 
-export function ListingForm({ repo, ownerId, editing, onDone }: { repo: ListingRepo; ownerId: string; editing: BusinessListing | null; onDone(): void }) {
+export function ListingForm({ repo, ownerId, editing, onDone, photos }: {
+  repo: ListingRepo; ownerId: string; editing: BusinessListing | null; onDone(): void; photos?: PortalPhotos;
+}) {
   // Keep only the listing's own fields, so a save never echoes back a stale status, owner or id.
   const [f, setF] = useState<ListingInput>(() =>
     editing ? (Object.fromEntries(INPUT_KEYS.map((k) => [k, editing[k]])) as unknown as ListingInput) : EMPTY_INPUT);
@@ -47,6 +50,9 @@ export function ListingForm({ repo, ownerId, editing, onDone }: { repo: ListingR
     } finally {
       setSaving(false);
     }
+    // Files of removed photos are deleted only once the listing no longer points at them.
+    const kept = input().photos;
+    for (const p of editing?.photos ?? []) if (!kept.includes(p)) photos?.store.remove(p).catch(() => {});
     onDone();
   };
 
@@ -83,6 +89,9 @@ export function ListingForm({ repo, ownerId, editing, onDone }: { repo: ListingR
           <textarea id="zips" rows={3} required aria-describedby="zips-hint" value={zipText} onChange={(e) => setZipText(e.target.value)} />
           {parsed.rejected.length > 0 && <p className="error">Not a ZIP code: {parsed.rejected.join(', ')}</p>}
         </div>
+      )}
+      {photos && (
+        <PhotosField ownerId={ownerId} photos={f.photos} onChange={(next) => setF((x) => ({ ...x, photos: next }))} cfg={photos} disabled={saving} />
       )}
       {failed && <p className="error" role="alert">{SAVE_FAILED}</p>}
       <div className="row">
