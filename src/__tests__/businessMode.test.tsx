@@ -1,0 +1,244 @@
+import React from 'react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { MemoryListingRepo } from '../../shared/listings/memoryRepo';
+import { SAMPLE_HANDYMAN } from '../../shared/listings/sampleBusinesses';
+import { BusinessAuthError, SupabaseBusinessAuth, type BusinessAuth } from '../business/auth';
+import { BusinessHome } from '../screens/business/BusinessHome';
+import { AppStateProvider } from '../state/AppState';
+import { ListingsSourceProvider } from '../state/ListingsSource';
+import { TodayScreen } from '../screens/TodayScreen';
+
+const mockPush = jest.fn();
+const mockBack = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+beforeEach(() => { mockPush.mockClear(); mockBack.mockClear(); });
+
+type Session = { user: { id: string; email: string } } | null;
+function fakeSupabase() {
+  let listener: (e: string, s: Session) => void = () => {};
+  const auth = {
+    getSession: jest.fn().mockResolvedValue({ data: { session: null } }),
+    onAuthStateChange: jest.fn((cb: typeof listener) => { listener = cb; return { data: { subscription: { unsubscribe: jest.fn() } } }; }),
+    signInWithOtp: jest.fn().mockResolvedValue({ error: null }),
+    verifyOtp: jest.fn(async ({ email, token }: { email: string; token: string }) => {
+      if (token !== '123456') return { data: {}, error: { message: 'Token has expired or is invalid', code: 'otp_expired' } };
+      const session = { user: { id: 'owner-1', email } };
+      listener('SIGNED_IN', session);
+      return { data: { session }, error: null };
+    }),
+    signOut: jest.fn(async () => { listener('SIGNED_OUT', null); return { error: null }; }),
+  };
+  return { client: { auth } as never, auth };
+}
+
+const mount = async (auth: BusinessAuth, repo = new MemoryListingRepo()) => {
+  await render(<BusinessHome auth={auth} repo={repo} />);
+  return repo;
+};
+
+async function signIn() {
+  await fireEvent.changeText(screen.getByLabelText('Email'), 'owner@bakery.test');
+  await fireEvent.press(screen.getByRole('button', { name: 'Send me a code' }));
+  await fireEvent.changeText(await screen.findByLabelText('6-digit code'), '123456');
+  await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+}
+
+async function fillHandyman() {
+  const t = (label: string, v: string) => fireEvent.changeText(screen.getByLabelText(label), v);
+  await t('Business name', SAMPLE_HANDYMAN.name);
+  await t('Phone', SAMPLE_HANDYMAN.phone);
+  await t('Street address', SAMPLE_HANDYMAN.street);
+  await t('City', SAMPLE_HANDYMAN.city);
+  await t('State', SAMPLE_HANDYMAN.state);
+  await t('ZIP code', SAMPLE_HANDYMAN.zip);
+  await fireEvent.press(screen.getByRole('radio', { name: 'We come to you' }));
+  await t('Category', SAMPLE_HANDYMAN.category);
+  await t('Product or service', SAMPLE_HANDYMAN.product);
+  await t('Senior discount', SAMPLE_HANDYMAN.savings);
+  await t('Minimum age', String(SAMPLE_HANDYMAN.minAge));
+  await t('Days and times the discount applies', SAMPLE_HANDYMAN.when);
+  await t('How to claim it', SAMPLE_HANDYMAN.howToClaim);
+  await t('ZIP codes you serve', SAMPLE_HANDYMAN.servedZips.join(', '));
+}
+
+describe('Business sign-in with an emailed code', () => {
+  it('asks Supabase to email a code, creating the account on first use', async () => {
+    const sb = fakeSupabase();
+    await new SupabaseBusinessAuth(sb.client).sendCode('  Owner@Bakery.test ');
+    expect(sb.auth.signInWithOtp).toHaveBeenCalledWith({ email: 'Owner@Bakery.test', options: { shouldCreateUser: true } });
+  });
+
+  it('checks the code as an email code and reports the business by its user id', async () => {
+    const sb = fakeSupabase();
+    const a = new SupabaseBusinessAuth(sb.client);
+    await a.verifyCode('owner@bakery.test', ' 123 456 ');
+    expect(sb.auth.verifyOtp).toHaveBeenCalledWith({ email: 'owner@bakery.test', token: '123456', type: 'email' });
+    expect(a.current()).toEqual({ ownerId: 'owner-1', email: 'owner@bakery.test' });
+  });
+
+  it('a wrong or expired code is a plain-language error', async () => {
+    const a = new SupabaseBusinessAuth(fakeSupabase().client);
+    await expect(a.verifyCode('owner@bakery.test', '000000')).rejects.toBeInstanceOf(BusinessAuthError);
+    await expect(a.verifyCode('owner@bakery.test', '000000')).rejects.toThrow('That code is wrong or has expired.');
+  });
+
+  it('the screen walks from email to code to your listings', async () => {
+    await mount(new SupabaseBusinessAuth(fakeSupabase().client));
+    expect(screen.getByText('List your senior discount')).toBeTruthy();
+    await signIn();
+    expect(await screen.findByText('You have no listings yet.')).toBeTruthy();
+  });
+
+  it('says where the code went and lets the business send a new one', async () => {
+    const sb = fakeSupabase();
+    await mount(new SupabaseBusinessAuth(sb.client));
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'owner@bakery.test');
+    await fireEvent.press(screen.getByRole('button', { name: 'Send me a code' }));
+    expect(await screen.findByText('We emailed a 6-digit code to owner@bakery.test. It works for one hour.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Send a new code' }));
+    expect(sb.auth.signInWithOtp).toHaveBeenCalledTimes(2);
+  });
+
+  it('a wrong code is explained and the business can try again', async () => {
+    await mount(new SupabaseBusinessAuth(fakeSupabase().client));
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'owner@bakery.test');
+    await fireEvent.press(screen.getByRole('button', { name: 'Send me a code' }));
+    await fireEvent.changeText(await screen.findByLabelText('6-digit code'), '000000');
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+    expect((await screen.findByRole('alert')).props.children).toContain('That code is wrong or has expired.');
+    await fireEvent.changeText(screen.getByLabelText('6-digit code'), '123456');
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByText('You have no listings yet.')).toBeTruthy();
+  });
+
+  it('a failed email send is shown, not swallowed', async () => {
+    const sb = fakeSupabase();
+    sb.auth.signInWithOtp.mockResolvedValueOnce({ error: { message: 'Email rate limit exceeded' } });
+    await mount(new SupabaseBusinessAuth(sb.client));
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'owner@bakery.test');
+    await fireEvent.press(screen.getByRole('button', { name: 'Send me a code' }));
+    expect((await screen.findByRole('alert')).props.children).toContain("Couldn't send the code.");
+  });
+
+  it('signing out goes back to the sign-in screen', async () => {
+    await mount(new SupabaseBusinessAuth(fakeSupabase().client));
+    await signIn();
+    await screen.findByText('You have no listings yet.');
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
+    expect(await screen.findByText('List your senior discount')).toBeTruthy();
+  });
+});
+
+describe('Business listings in the app', () => {
+  it('a business publishes a mobile service from the phone', async () => {
+    const repo = await mount(new SupabaseBusinessAuth(fakeSupabase().client));
+    await signIn();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a listing' }));
+    await fillHandyman();
+    await fireEvent.press(screen.getByRole('button', { name: 'Publish' }));
+    const card = await screen.findByTestId('my-listing-0');
+    expect(within(card).getByText('Live')).toBeTruthy();
+    expect(within(card).getByText('Serves 20850, 20852, 20854, 20877')).toBeTruthy();
+    expect((await repo.liveListings())[0].street).toBeNull();
+  });
+
+  it('marks required fields and shows an example under every field', async () => {
+    await mount(new SupabaseBusinessAuth(fakeSupabase().client));
+    await signIn();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a listing' }));
+    expect(screen.getByText('Fields marked * are required.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: 'We come to you' }));
+    for (const label of ['Business name', 'Phone', 'Street address', 'City', 'State', 'ZIP code', 'Category', 'Product or service',
+      'Senior discount', 'Minimum age', 'Days and times the discount applies', 'How to claim it', 'ZIP codes you serve']) {
+      expect(screen.getByText(`${label} *`)).toBeTruthy();
+      expect(screen.getByLabelText(label).props.accessibilityHint).toMatch(/^For example/);
+    }
+  });
+
+  it('publishing with missing fields lists what to fix and saves nothing', async () => {
+    const repo = await mount(new SupabaseBusinessAuth(fakeSupabase().client));
+    await signIn();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a listing' }));
+    await fireEvent.changeText(screen.getByLabelText('Business name'), 'Half Done');
+    await fireEvent.press(screen.getByRole('button', { name: 'Publish' }));
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByText('Phone number is required.')).toBeTruthy();
+    expect(within(alert).getByText('How to claim it is required.')).toBeTruthy();
+    expect(await repo.listMine('owner-1')).toEqual([]);
+  });
+
+  it('an online business needs no served ZIP codes', async () => {
+    const repo = await mount(new SupabaseBusinessAuth(fakeSupabase().client));
+    await signIn();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a listing' }));
+    await fillHandyman();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Online — customers order from our website or by phone' }));
+    expect(screen.queryByLabelText('ZIP codes you serve')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Publish' }));
+    const [l] = await repo.liveListings();
+    expect(l.kind).toBe('online');
+    expect(l.servedZips).toEqual([]);
+  });
+
+  it('a business edits, pauses and resumes a deal', async () => {
+    const repo = await mount(new SupabaseBusinessAuth(fakeSupabase().client));
+    await signIn();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a listing' }));
+    await fillHandyman();
+    await fireEvent.press(screen.getByRole('button', { name: 'Publish' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Edit Sample Handyman Service' }));
+    await fireEvent.changeText(screen.getByLabelText('Senior discount'), '20% off labor');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText('20% off labor')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Pause Sample Handyman Service' }));
+    expect(await screen.findByText('Paused')).toBeTruthy();
+    expect(await repo.liveListings()).toEqual([]);
+    await fireEvent.press(screen.getByRole('button', { name: 'Resume Sample Handyman Service' }));
+    expect(await screen.findByText('Live')).toBeTruthy();
+  });
+
+  it('a blocked listing says why', async () => {
+    await mount(new SupabaseBusinessAuth(fakeSupabase().client));
+    await signIn();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a listing' }));
+    await fillHandyman();
+    await fireEvent.changeText(screen.getByLabelText('Street address'), 'PO Box 9');
+    await fireEvent.press(screen.getByRole('button', { name: 'Publish' }));
+    expect(await screen.findByText('Not live: Use a street address, not a P.O. box.')).toBeTruthy();
+  });
+
+  it('a failed save says so and keeps what the business typed', async () => {
+    const repo = new MemoryListingRepo();
+    repo.create = jest.fn().mockRejectedValueOnce(new Error('network down')).mockImplementation(MemoryListingRepo.prototype.create.bind(repo));
+    await mount(new SupabaseBusinessAuth(fakeSupabase().client), repo);
+    await signIn();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a listing' }));
+    await fillHandyman();
+    await fireEvent.press(screen.getByRole('button', { name: 'Publish' }));
+    expect((await screen.findByRole('alert')).props.children).toContain("Couldn't save. Check your connection and try again.");
+    expect(screen.getByLabelText('Business name').props.value).toBe(SAMPLE_HANDYMAN.name);
+    await fireEvent.press(screen.getByRole('button', { name: 'Publish' }));
+    expect(await screen.findByText('Live')).toBeTruthy();
+  });
+
+  it('Back to deals leaves the business area', async () => {
+    await mount(new SupabaseBusinessAuth(fakeSupabase().client));
+    await fireEvent.press(screen.getByRole('button', { name: 'Back to deals' }));
+    expect(mockBack).toHaveBeenCalled();
+  });
+});
+
+describe('Finding the business area', () => {
+  it('Today invites businesses to list their discount', async () => {
+    await render(
+      <AppStateProvider>
+        <ListingsSourceProvider repo={new MemoryListingRepo()}>
+          <TodayScreen />
+        </ListingsSourceProvider>
+      </AppStateProvider>,
+    );
+    await act(async () => {});
+    await fireEvent.press(screen.getByRole('button', { name: 'Own a business? List your senior discount, free' }));
+    expect(mockPush).toHaveBeenCalledWith('/business');
+  });
+});

@@ -1,0 +1,286 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import {
+  EMPTY_INPUT, FIELDS, KINDS, REQUIRED_NOTE, SAVE_FAILED, ZIPS_FIELD, statusLine, whereLine, type TextField,
+} from '../../../shared/listings/form';
+import type { ListingRepo } from '../../../shared/listings/repo';
+import { INPUT_KEYS, servesZips, type BusinessListing, type ListingInput } from '../../../shared/listings/types';
+import { validateListing } from '../../../shared/listings/validate';
+import { parseZips } from '../../../shared/listings/zips';
+import { BusinessAuthError, type BusinessAuth, type BusinessUser } from '../../business/auth';
+import { Button, s as ui } from '../../components/ui';
+import { CompassLogo } from '../../components/Icons';
+import { colors, fonts } from '../../theme';
+
+type View_ = { name: 'list' } | { name: 'form'; editing?: BusinessListing };
+
+/** The business side of the app: sign in with an emailed code, then add, edit, pause and resume listings. */
+export function BusinessHome({ auth, repo }: { auth: BusinessAuth; repo: ListingRepo }) {
+  const router = useRouter();
+  const [user, setUser] = useState<BusinessUser | null>(auth.current());
+  const [view, setView] = useState<View_>({ name: 'list' });
+  useEffect(() => auth.onChange(() => { setUser(auth.current()); setView({ name: 'list' }); }), [auth]);
+
+  return (
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ivory }}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={st.content} keyboardShouldPersistTaps="handled">
+          <View style={st.topRow}>
+            <Pressable accessibilityRole="button" onPress={() => router.back()} style={st.link}>
+              <Text maxFontSizeMultiplier={2} style={st.linkText}>Back to deals</Text>
+            </Pressable>
+            {user && (
+              <Pressable accessibilityRole="button" onPress={() => auth.signOut()} style={st.link}>
+                <Text maxFontSizeMultiplier={2} style={st.linkText}>Sign out</Text>
+              </Pressable>
+            )}
+          </View>
+          <View style={st.brand} accessibilityRole="header">
+            <CompassLogo />
+            <Text maxFontSizeMultiplier={2} style={st.brandText}>Waypoint for Businesses</Text>
+          </View>
+          {!user && <SignIn auth={auth} />}
+          {user && view.name === 'list' && (
+            <MyListings repo={repo} user={user} onAdd={() => setView({ name: 'form' })} onEdit={(l) => setView({ name: 'form', editing: l })} />
+          )}
+          {user && view.name === 'form' && (
+            <ListingForm repo={repo} user={user} editing={view.editing} onDone={() => setView({ name: 'list' })} />
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+function SignIn({ auth }: { auth: BusinessAuth }) {
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try { await fn(); } catch (e) { setError(e instanceof BusinessAuthError ? e.message : 'Something went wrong. Try again.'); } finally { setBusy(false); }
+  };
+  const send = () => run(async () => { await auth.sendCode(email); setSent(true); setCode(''); });
+
+  return (
+    <View style={st.card}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={2} style={st.h1}>List your senior discount</Text>
+      <Text style={ui.body}>Free for businesses. Shoppers in the ZIP codes you serve see your deal in Waypoint.</Text>
+      {!sent ? (
+        <>
+          <Label text="Email" />
+          <TextInput
+            accessibilityLabel="Email" style={st.input} value={email} onChangeText={setEmail}
+            keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress"
+          />
+          {error && <Text accessibilityRole="alert" style={st.error}>{error}</Text>}
+          <Button label="Send me a code" disabled={busy || !email.includes('@')} onPress={send} />
+        </>
+      ) : (
+        <>
+          <Text accessibilityRole="text" style={st.notice}>We emailed a 6-digit code to {email.trim()}. It works for one hour.</Text>
+          <Label text="6-digit code" />
+          <TextInput
+            accessibilityLabel="6-digit code" style={[st.input, st.code]} value={code} onChangeText={setCode}
+            keyboardType="number-pad" textContentType="oneTimeCode" autoComplete="one-time-code" maxLength={7}
+          />
+          {error && <Text accessibilityRole="alert" style={st.error}>{error}</Text>}
+          <Button label="Sign in" disabled={busy || code.replace(/\D/g, '').length < 6} onPress={() => run(() => auth.verifyCode(email, code))} />
+          <Button label="Send a new code" variant="secondary" disabled={busy} onPress={send} />
+          <Pressable accessibilityRole="button" onPress={() => { setSent(false); setError(null); }} style={st.link}>
+            <Text maxFontSizeMultiplier={2} style={st.linkText}>Use a different email</Text>
+          </Pressable>
+        </>
+      )}
+    </View>
+  );
+}
+
+function MyListings({ repo, user, onAdd, onEdit }: {
+  repo: ListingRepo; user: BusinessUser; onAdd(): void; onEdit(l: BusinessListing): void;
+}) {
+  const [listings, setListings] = useState<BusinessListing[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    try { setListings(await repo.listMine(user.ownerId)); setError(null); } catch { setError("Couldn't load your listings. Check your connection."); }
+  }, [repo, user.ownerId]);
+  useEffect(() => { load(); }, [load]);
+
+  const act = async (fn: () => Promise<unknown>) => {
+    try { await fn(); await load(); } catch { setError(SAVE_FAILED); }
+  };
+
+  return (
+    <View style={{ gap: 14 }}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={2} style={st.h1}>Your listings</Text>
+      {error && <Text accessibilityRole="alert" style={st.error}>{error}</Text>}
+      {listings?.length === 0 && <Text style={ui.body}>You have no listings yet.</Text>}
+      {listings?.map((l, i) => (
+        <View key={l.id} testID={`my-listing-${i}`} style={st.card}>
+          <Text maxFontSizeMultiplier={2} style={st.name}>{l.name}</Text>
+          <Text maxFontSizeMultiplier={2} style={st.savings}>{l.savings}</Text>
+          <Text style={[st.status, l.status === 'live' ? st.live : l.status === 'blocked' ? st.blocked : null]}>{statusLine(l)}</Text>
+          <Text style={ui.body}>{whereLine(l)}</Text>
+          <View style={st.row}>
+            <Button label="Edit" variant="secondary" accessibilityLabel={`Edit ${l.name}`} onPress={() => onEdit(l)} />
+            {l.status === 'live' && <Button label="Pause" variant="secondary" accessibilityLabel={`Pause ${l.name}`} onPress={() => act(() => repo.pause(user.ownerId, l.id))} />}
+            {l.status === 'paused' && <Button label="Resume" accessibilityLabel={`Resume ${l.name}`} onPress={() => act(() => repo.resume(user.ownerId, l.id))} />}
+            {(l.status === 'draft' || l.status === 'blocked') && <Button label="Publish" accessibilityLabel={`Publish ${l.name}`} onPress={() => act(() => repo.publish(user.ownerId, l.id))} />}
+          </View>
+        </View>
+      ))}
+      <Button label="Add a listing" onPress={onAdd} />
+    </View>
+  );
+}
+
+function ListingForm({ repo, user, editing, onDone }: { repo: ListingRepo; user: BusinessUser; editing?: BusinessListing; onDone(): void }) {
+  // Keep only the listing's own fields, so a save never echoes back a stale status, owner or id.
+  const [f, setF] = useState<ListingInput>(() =>
+    editing ? (Object.fromEntries(INPUT_KEYS.map((k) => [k, editing[k]])) as unknown as ListingInput) : EMPTY_INPUT);
+  const [minAge, setMinAge] = useState(String(f.minAge));
+  const [zipText, setZipText] = useState((editing?.servedZips ?? []).join(', '));
+  const [saving, setSaving] = useState(false);
+  const [problems, setProblems] = useState<string[]>([]);
+  const [failed, setFailed] = useState(false);
+
+  const parsed = parseZips(zipText);
+  const input = (): ListingInput => ({ ...f, minAge: Number(minAge), servedZips: servesZips(f.kind) ? parsed.zips : [] });
+  const set = (k: TextField) => (v: string) => setF((p) => ({ ...p, [k]: v }));
+
+  const submit = async (publish: boolean) => {
+    const i = input();
+    const errors = publish || editing?.status === 'live' ? validateListing(i) : validateListing(i).filter((e) => e.startsWith('Minimum age'));
+    if (parsed.rejected.length && servesZips(i.kind)) errors.push(`Not a ZIP code: ${parsed.rejected.join(', ')}`);
+    setProblems(errors);
+    setFailed(false);
+    if (errors.length) return;
+    setSaving(true);
+    try {
+      if (editing) await repo.update(user.ownerId, editing.id, i);
+      else {
+        const created = await repo.create(user.ownerId, i);
+        if (publish) await repo.publish(user.ownerId, created.id);
+      }
+    } catch {
+      setFailed(true);
+      return;
+    } finally {
+      setSaving(false);
+    }
+    onDone();
+  };
+
+  return (
+    <View style={{ gap: 6 }}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={2} style={st.h1}>{editing ? 'Edit listing' : 'New listing'}</Text>
+      <Text style={ui.body}>{REQUIRED_NOTE}</Text>
+      {FIELDS.map((fd) => (
+        <View key={fd.key} style={st.field}>
+          <Label text={`${fd.label} *`} />
+          <Text style={st.hint}>{fd.hint}</Text>
+          <TextInput
+            accessibilityLabel={fd.label} accessibilityHint={fd.hint} style={st.input}
+            value={fd.key === 'minAge' ? minAge : String(f[fd.key] ?? '')}
+            onChangeText={fd.key === 'minAge' ? setMinAge : set(fd.key)}
+            keyboardType={fd.keyboard === 'phone' ? 'phone-pad' : fd.keyboard === 'number' ? 'number-pad' : 'default'}
+            autoCapitalize={fd.key === 'state' ? 'characters' : 'sentences'}
+          />
+          {fd.key === 'zip' && <KindChoice value={f.kind} onChange={(k) => setF((p) => ({ ...p, kind: k }))} />}
+        </View>
+      ))}
+      {servesZips(f.kind) && (
+        <View style={st.field}>
+          <Label text={`${ZIPS_FIELD.label} *`} />
+          <Text style={st.hint}>{ZIPS_FIELD.hint}</Text>
+          <TextInput
+            accessibilityLabel={ZIPS_FIELD.label} accessibilityHint={ZIPS_FIELD.hint} style={[st.input, { minHeight: 80 }]}
+            multiline value={zipText} onChangeText={setZipText} keyboardType="numbers-and-punctuation"
+          />
+          {parsed.rejected.length > 0 && <Text style={st.error}>Not a ZIP code: {parsed.rejected.join(', ')}</Text>}
+        </View>
+      )}
+      {problems.length > 0 && (
+        <View accessible accessibilityRole="alert" style={st.problems}>
+          <Text style={st.errorTitle}>Please fix these before publishing:</Text>
+          {problems.map((p) => <Text key={p} style={st.error}>{p}</Text>)}
+        </View>
+      )}
+      {failed && <Text accessibilityRole="alert" style={st.error}>{SAVE_FAILED}</Text>}
+      <View style={[st.row, { marginTop: 8 }]}>
+        {editing ? (
+          <>
+            <Button label="Save changes" disabled={saving} onPress={() => submit(false)} />
+            <Button label="Cancel" variant="secondary" disabled={saving} onPress={onDone} />
+          </>
+        ) : (
+          <>
+            <Button label="Publish" disabled={saving} onPress={() => submit(true)} />
+            <Button label="Save draft" variant="secondary" disabled={saving} onPress={() => submit(false)} />
+          </>
+        )}
+      </View>
+    </View>
+  );
+}
+
+function KindChoice({ value, onChange }: { value: ListingInput['kind']; onChange(k: ListingInput['kind']): void }) {
+  return (
+    <View accessibilityRole="radiogroup" style={{ gap: 8, marginTop: 14 }}>
+      <Label text="How do customers get your service? *" />
+      {KINDS.map((k) => {
+        const on = value === k.value;
+        return (
+          <Pressable
+            key={k.value} accessibilityRole="radio" accessibilityLabel={k.label} accessibilityState={{ checked: on }}
+            onPress={() => onChange(k.value)} style={[st.choice, on && st.choiceOn]}
+          >
+            <View style={[st.dot, on && st.dotOn]} />
+            <Text maxFontSizeMultiplier={2} style={st.choiceText}>{k.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function Label({ text }: { text: string }) {
+  return <Text maxFontSizeMultiplier={2} style={st.label}>{text}</Text>;
+}
+
+const st = StyleSheet.create({
+  content: { padding: 18, paddingBottom: 48, gap: 14 },
+  topRow: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
+  link: { minHeight: 44, justifyContent: 'center' },
+  linkText: { fontFamily: fonts.bold, fontSize: 17, color: colors.green, textDecorationLine: 'underline' },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  brandText: { fontFamily: fonts.serif, fontSize: 24, color: colors.navy, flexShrink: 1 },
+  card: { backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.border, padding: 16, gap: 10 },
+  h1: { fontFamily: fonts.serif, fontSize: 24, color: colors.navy },
+  label: { fontFamily: fonts.bold, fontSize: 17, color: colors.navy, marginTop: 6 },
+  hint: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.muted },
+  input: { minHeight: 52, borderWidth: 1.5, borderColor: colors.borderStrong, borderRadius: 10, backgroundColor: colors.card, paddingHorizontal: 12, paddingVertical: 10, fontFamily: fonts.body, fontSize: 18, color: colors.navy },
+  code: { fontSize: 26, letterSpacing: 6 },
+  field: { gap: 4, marginTop: 6 },
+  notice: { backgroundColor: colors.greenTint, color: colors.greenDark, borderRadius: 10, padding: 12, fontFamily: fonts.bold, fontSize: 16, lineHeight: 22 },
+  error: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, color: colors.warning },
+  errorTitle: { fontFamily: fonts.bold, fontSize: 17, color: colors.warning },
+  problems: { backgroundColor: colors.warningTint, borderRadius: 10, padding: 12, gap: 4 },
+  name: { fontFamily: fonts.bold, fontSize: 20, color: colors.navy },
+  savings: { fontFamily: fonts.bold, fontSize: 19, color: colors.navy },
+  status: { fontFamily: fonts.bold, fontSize: 17, color: colors.muted },
+  live: { color: colors.green },
+  blocked: { color: colors.warning },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderWidth: 1.5, borderColor: colors.border, borderRadius: 10, padding: 12, backgroundColor: colors.card },
+  choiceOn: { borderColor: colors.green, backgroundColor: colors.greenTint },
+  dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.muted },
+  dotOn: { borderColor: colors.green, backgroundColor: colors.green },
+  choiceText: { fontFamily: fonts.body, fontSize: 17, color: colors.navy, flexShrink: 1 },
+});

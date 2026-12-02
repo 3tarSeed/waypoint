@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { DealCard } from '../components/DealCard';
 import { PinIcon } from '../components/Icons';
 import { Button, SampleBanner, SectionHeading, Wordmark, s as ui } from '../components/ui';
@@ -106,6 +107,20 @@ function DemoProfile() {
   );
 }
 
+/** A quiet invitation for business owners, at the end of the list where shoppers have finished looking. */
+function ForBusinesses() {
+  const router = useRouter();
+  return (
+    <Pressable
+      accessibilityRole="button" accessibilityLabel="Own a business? List your senior discount, free"
+      onPress={() => router.push('/business')} style={st.business}
+    >
+      <Text maxFontSizeMultiplier={2} style={st.businessTitle}>Own a business?</Text>
+      <Text maxFontSizeMultiplier={2} style={st.linkText}>List your senior discount, free</Text>
+    </Pressable>
+  );
+}
+
 export function TodayScreen() {
   const { zip, bracket, held, reports, now } = useAppState();
   const { listings, refresh } = useListings();
@@ -153,12 +168,16 @@ export function TodayScreen() {
         {showEmpty && (
           <Button label="Add a deal you know about" variant="secondary" accessibilityHint="Coming in a later version" onPress={() => {}} />
         )}
+
+        <ForBusinesses />
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const st = StyleSheet.create({
+  business: { marginTop: 18, paddingVertical: 16, borderTopWidth: 1, borderTopColor: colors.border, gap: 4, minHeight: 44 },
+  businessTitle: { fontFamily: fonts.bold, fontSize: 17, color: colors.navy },
   content: { padding: 20, gap: 14, paddingBottom: 40 },
   zipRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   zipLabel: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
