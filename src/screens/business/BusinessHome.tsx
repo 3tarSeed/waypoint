@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, InputAccessoryView, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import {
@@ -24,13 +24,23 @@ export function BusinessHome({ auth, repo }: { auth: BusinessAuth; repo: Listing
   const [user, setUser] = useState<BusinessUser | null>(auth.current());
   const [ready, setReady] = useState(auth.ready());
   const [view, setView] = useState<View_>({ name: 'list' });
+  // Unsaved changes in the listing form: leaving asks first, so a mis-tap never throws away typing.
+  const [dirty, setDirty] = useState(false);
+  const [confirmLeave, setConfirmLeave] = useState<null | (() => void)>(null);
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const guard = (leave: () => void) => () => {
+    if (!(dirty && view.name === 'form')) return leave();
+    setConfirmLeave(() => leave);
+    scroll.current?.scrollTo({ y: 0, animated: true }); // the question shows at the top; Cancel sits at the bottom
+  };
+  const closeForm = () => { setDirty(false); setView({ name: 'list' }); };
   useEffect(() => {
     const sync = () => {
       setReady(auth.ready());
       // Only a different business (or signing out) closes an open form; a token refresh changes nothing.
       setUser((prev) => {
         const next = auth.current();
-        if (prev?.ownerId !== next?.ownerId) setView({ name: 'list' });
+        if (prev?.ownerId !== next?.ownerId) { setView({ name: 'list' }); setDirty(false); setConfirmLeave(null); }
         return next;
       });
     };
@@ -43,13 +53,13 @@ export function BusinessHome({ auth, repo }: { auth: BusinessAuth; repo: Listing
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ivory }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={st.content} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scroll} contentContainerStyle={st.content} keyboardShouldPersistTaps="handled">
           <View style={st.topRow}>
-            <Pressable accessibilityRole="button" onPress={goBack} style={st.link}>
+            <Pressable accessibilityRole="button" onPress={guard(goBack)} style={st.link}>
               <Text maxFontSizeMultiplier={2} style={st.linkText}>Back to deals</Text>
             </Pressable>
             {user && (
-              <Pressable accessibilityRole="button" onPress={() => auth.signOut()} style={st.link}>
+              <Pressable accessibilityRole="button" onPress={guard(() => auth.signOut())} style={st.link}>
                 <Text maxFontSizeMultiplier={2} style={st.linkText}>Sign out</Text>
               </Pressable>
             )}
@@ -63,12 +73,21 @@ export function BusinessHome({ auth, repo }: { auth: BusinessAuth; repo: Listing
               <ActivityIndicator color={colors.green} />
             </View>
           )}
+          {confirmLeave && (
+            <View accessible={false} style={st.problems}>
+              <Text accessibilityRole="alert" style={st.errorTitle}>You have unsaved changes. Leave without saving them?</Text>
+              <View style={st.row}>
+                <Button label="Keep editing" onPress={() => setConfirmLeave(null)} />
+                <Button label="Discard changes" variant="secondary" onPress={() => { const leave = confirmLeave; setConfirmLeave(null); closeForm(); leave(); }} />
+              </View>
+            </View>
+          )}
           {ready && !user && <SignIn auth={auth} />}
           {user && view.name === 'list' && (
             <MyListings repo={repo} user={user} onAdd={() => setView({ name: 'form' })} onEdit={(l) => setView({ name: 'form', editing: l })} />
           )}
           {user && view.name === 'form' && (
-            <ListingForm repo={repo} user={user} editing={view.editing} onDone={() => setView({ name: 'list' })} />
+            <ListingForm repo={repo} user={user} editing={view.editing} onDone={closeForm} onCancel={guard(closeForm)} onDirtyChange={setDirty} />
           )}
         </ScrollView>
       </KeyboardAvoidingView>
@@ -135,10 +154,11 @@ function MyListings({ repo, user, onAdd, onEdit }: {
 }) {
   const [listings, setListings] = useState<BusinessListing[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   // Refreshing the shopper deal list here means a publish, pause, resume or edit shows up for shoppers at once.
   const { refresh: refreshShopperDeals } = useListings();
   const load = useCallback(async () => {
-    try { setListings(await repo.listMine(user.ownerId)); setError(null); } catch { setError("Couldn't load your listings. Check your connection."); }
+    try { setListings(await repo.listMine(user.ownerId)); setError(null); setLoadFailed(false); } catch { setError("Couldn't load your listings. Check your connection."); setLoadFailed(true); }
     await refreshShopperDeals();
   }, [repo, user.ownerId, refreshShopperDeals]);
   useEffect(() => { load(); }, [load]);
@@ -155,6 +175,7 @@ function MyListings({ repo, user, onAdd, onEdit }: {
     <View style={{ gap: 14 }}>
       <Text accessibilityRole="header" maxFontSizeMultiplier={2} style={st.h1}>Your listings</Text>
       {error && <Text accessibilityRole="alert" style={st.error}>{error}</Text>}
+      {loadFailed && <Button label="Try again" variant="secondary" onPress={load} />}
       {listings?.length === 0 && <Text style={ui.body}>You have no listings yet.</Text>}
       {listings?.map((l, i) => (
         <View key={l.id} testID={`my-listing-${i}`} style={st.card}>
@@ -175,7 +196,9 @@ function MyListings({ repo, user, onAdd, onEdit }: {
   );
 }
 
-function ListingForm({ repo, user, editing, onDone }: { repo: ListingRepo; user: BusinessUser; editing?: BusinessListing; onDone(): void }) {
+function ListingForm({ repo, user, editing, onDone, onCancel, onDirtyChange }: {
+  repo: ListingRepo; user: BusinessUser; editing?: BusinessListing; onDone(): void; onCancel(): void; onDirtyChange(dirty: boolean): void;
+}) {
   // Keep only the listing's own fields, so a save never echoes back a stale status, owner or id.
   const [f, setF] = useState<ListingInput>(() =>
     editing ? (Object.fromEntries(INPUT_KEYS.map((k) => [k, editing[k]])) as unknown as ListingInput) : EMPTY_INPUT);
@@ -195,6 +218,9 @@ function ListingForm({ repo, user, editing, onDone }: { repo: ListingRepo; user:
   const parsed = parseZips(zipText);
   const input = (): ListingInput => ({ ...f, minAge: Number(minAge), servedZips: servesZips(f.kind) ? parsed.zips : [] });
   const set = (k: TextField) => (v: string) => setF((p) => ({ ...p, [k]: v }));
+  const snapshot = JSON.stringify([f, minAge, zipText]);
+  const initial = useRef(snapshot);
+  useEffect(() => { onDirtyChange(snapshot !== initial.current); }, [snapshot, onDirtyChange]);
 
   const submit = async (publish: boolean, confirmed = false) => {
     if (inFlight.current) return;
@@ -215,7 +241,10 @@ function ListingForm({ repo, user, editing, onDone }: { repo: ListingRepo; user:
     inFlight.current = true;
     setSaving(true);
     try {
-      if (editing) await repo.update(user.ownerId, editing.id, i);
+      if (editing) {
+        await repo.update(user.ownerId, editing.id, i);
+        if (publish) await repo.publish(user.ownerId, editing.id);
+      }
       else {
         if (createdId.current) await repo.update(user.ownerId, createdId.current, i);
         else createdId.current = (await repo.create(user.ownerId, i)).id;
@@ -244,6 +273,7 @@ function ListingForm({ repo, user, editing, onDone }: { repo: ListingRepo; user:
             value={fd.key === 'minAge' ? minAge : String(f[fd.key] ?? '')}
             onChangeText={fd.key === 'minAge' ? setMinAge : set(fd.key)}
             keyboardType={fd.keyboard === 'phone' ? 'phone-pad' : fd.keyboard === 'number' ? 'number-pad' : 'default'}
+            inputAccessoryViewID={fd.keyboard === 'phone' || fd.keyboard === 'number' ? NUMBERS_DONE : undefined}
             autoCapitalize={fd.key === 'state' ? 'characters' : 'sentences'}
           />
           {fd.key === 'zip' && <KindChoice value={f.kind} onChange={(k) => setF((p) => ({ ...p, kind: k }))} />}
@@ -275,18 +305,29 @@ function ListingForm({ repo, user, editing, onDone }: { repo: ListingRepo; user:
       )}
       {failure && <Text accessibilityRole="alert" style={st.error}>{failure}</Text>}
       <View style={[st.row, { marginTop: 8 }]}>
-        {editing ? (
+        {editing?.status === 'draft' ? (
           <>
-            <Button label={editing.status === 'blocked' ? 'Save and publish' : 'Save changes'} disabled={saving} onPress={() => submit(false)} />
-            <Button label="Cancel" variant="secondary" disabled={saving} onPress={onDone} />
+            <Button label="Save and publish" disabled={saving} onPress={() => submit(true)} />
+            <Button label="Save changes" variant="secondary" disabled={saving} onPress={() => submit(false)} />
           </>
+        ) : editing ? (
+          <Button label={editing.status === 'blocked' ? 'Save and publish' : 'Save changes'} disabled={saving} onPress={() => submit(false)} />
         ) : (
           <>
             <Button label="Publish" disabled={saving} onPress={() => submit(true)} />
             <Button label="Save draft" variant="secondary" disabled={saving} onPress={() => submit(false)} />
           </>
         )}
+        <Button label="Cancel" variant="secondary" disabled={saving} onPress={onCancel} />
       </View>
+      {Platform.OS === 'ios' && (
+        // iPhone number keypads have no return key; this bar adds a Done button above them.
+        <InputAccessoryView nativeID={NUMBERS_DONE}>
+          <View style={st.doneBar}>
+            <Button label="Done" variant="secondary" onPress={() => Keyboard.dismiss()} />
+          </View>
+        </InputAccessoryView>
+      )}
     </View>
   );
 }
@@ -316,9 +357,11 @@ function Label({ text }: { text: string }) {
   return <Text maxFontSizeMultiplier={2.2} style={st.label}>{text}</Text>;
 }
 
+const NUMBERS_DONE = 'numbers-done';
 const SIGNED_OUT = 'You have been signed out. Sign in again (Sign out, then sign back in), then make your changes again.';
 
 const st = StyleSheet.create({
+  doneBar: { flexDirection: 'row', justifyContent: 'flex-end', padding: 8, backgroundColor: colors.card, borderTopWidth: 1, borderColor: colors.border },
   loading: { paddingVertical: 32, alignItems: 'center' },
   content: { padding: 18, paddingBottom: 48, gap: 14 },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },

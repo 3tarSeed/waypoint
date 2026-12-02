@@ -67,10 +67,10 @@ describe('Business portal', () => {
     await signIn(user);
     await fillHandyman(user);
     await user.click(screen.getByRole('button', { name: 'Publish' }));
-    await user.click(await screen.findByRole('button', { name: 'Pause' }));
+    await user.click(await screen.findByRole('button', { name: 'Pause Sample Handyman Service' }));
     expect(await screen.findByText('Paused')).toBeInTheDocument();
     expect(await repo.liveListings()).toHaveLength(0);
-    await user.click(screen.getByRole('button', { name: 'Resume' }));
+    await user.click(screen.getByRole('button', { name: 'Resume Sample Handyman Service' }));
     expect(await screen.findByText('Live')).toBeInTheDocument();
   });
 
@@ -79,7 +79,7 @@ describe('Business portal', () => {
     await signIn(user);
     await fillHandyman(user);
     await user.click(screen.getByRole('button', { name: 'Publish' }));
-    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    await user.click(await screen.findByRole('button', { name: 'Edit Sample Handyman Service' }));
     await user.clear(screen.getByLabelText('Senior discount'));
     await user.type(screen.getByLabelText('Senior discount'), '20% off labor');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
@@ -126,7 +126,7 @@ describe('Business portal', () => {
     await signIn(user);
     await fillHandyman(user);
     await user.click(screen.getByRole('button', { name: 'Publish' }));
-    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    await user.click(await screen.findByRole('button', { name: 'Edit Sample Handyman Service' }));
     const spy = vi.spyOn(repo, 'update');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await screen.findByText('Live');
@@ -179,5 +179,53 @@ describe('Business portal', () => {
       'Senior discount', 'Minimum age', 'Days and times the discount applies', 'How to claim it', 'ZIP codes you serve']) {
       expect(screen.getByLabelText(label)).toHaveAccessibleDescription(/For example/);
     }
+  });
+});
+
+describe('Portal and app ask the same questions', () => {
+  it('uses the shared field names and examples, and names every choice', async () => {
+    const { FIELDS, KINDS, ZIPS_FIELD, REQUIRED_NOTE } = await import('../../../shared/listings/form');
+    const { user } = setup();
+    await signIn(user);
+    await user.click(screen.getByRole('button', { name: 'Add a listing' }));
+    expect(screen.getByText(REQUIRED_NOTE)).toBeTruthy();
+    for (const k of KINDS) expect(screen.getByRole('radio', { name: k.label })).toBeTruthy();
+    await user.click(screen.getByRole('radio', { name: 'We come to you' }));
+    for (const f of [...FIELDS, ZIPS_FIELD]) {
+      const input = screen.getByLabelText(f.label);
+      expect(input.getAttribute('aria-describedby') && document.getElementById(input.getAttribute('aria-describedby')!)?.textContent).toBe(f.hint);
+    }
+  });
+
+  it('a draft can be published from its edit screen', async () => {
+    const { user } = setup();
+    await signIn(user);
+    await fillHandyman(user);
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await user.click(await screen.findByRole('button', { name: 'Edit Sample Handyman Service' }));
+    await user.click(screen.getByRole('button', { name: 'Save and publish' }));
+    expect(await screen.findByText('Live')).toBeTruthy();
+  });
+});
+
+describe('Portal listings list', () => {
+  it('offers Try again when the listings could not load', async () => {
+    const { repo, user } = setup();
+    const real = repo.listMine.bind(repo);
+    repo.listMine = vi.fn().mockRejectedValueOnce(new Error('offline')).mockImplementation(real);
+    await signIn(user);
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load your listings. Check your connection.");
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('You have no listings yet.')).toBeInTheDocument();
+  });
+
+  it('says where an online listing applies and names each button after its listing', async () => {
+    const { user } = setup();
+    await signIn(user);
+    await fillHandyman(user);
+    await user.click(screen.getByLabelText('Online — customers order from our website or by phone'));
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    expect(await screen.findByText('Online, shown everywhere')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pause Sample Handyman Service' })).toBeInTheDocument();
   });
 });

@@ -410,3 +410,67 @@ describe('Shoppers see business changes straight away', () => {
     expect(live()).toBe(1);
   });
 });
+
+describe('Polish: business mode', () => {
+  const start = async (repo = new MemoryListingRepo()) => {
+    await mount(new SupabaseBusinessAuth(fakeSupabase().client), repo);
+    await signIn();
+    return repo;
+  };
+
+  it('offers Try again when the listings could not load, and it works', async () => {
+    const repo = new MemoryListingRepo();
+    repo.listMine = jest.fn().mockRejectedValueOnce(new Error('offline')).mockImplementation(MemoryListingRepo.prototype.listMine.bind(repo));
+    await start(repo);
+    expect(await screen.findByText("Couldn't load your listings. Check your connection.")).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('You have no listings yet.')).toBeTruthy();
+    expect(screen.queryByText("Couldn't load your listings. Check your connection.")).toBeNull();
+  });
+
+  it('asks before throwing away unsaved changes, from Cancel, Back to deals and Sign out', async () => {
+    await start();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a listing' }));
+    await fireEvent.changeText(screen.getByLabelText('Business name'), 'Half typed');
+    for (const leave of ['Cancel', 'Back to deals', 'Sign out']) {
+      await fireEvent.press(screen.getByRole('button', { name: leave }));
+      expect(screen.getByText('You have unsaved changes. Leave without saving them?')).toBeTruthy();
+      await fireEvent.press(screen.getByRole('button', { name: 'Keep editing' }));
+      expect(screen.getByLabelText('Business name').props.value).toBe('Half typed');
+    }
+    expect(mockBack).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Discard changes' }));
+    expect(await screen.findByText('You have no listings yet.')).toBeTruthy();
+  });
+
+  it('leaves straight away when nothing was changed', async () => {
+    await start();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a listing' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByText('You have no listings yet.')).toBeTruthy();
+    expect(screen.queryByText('You have unsaved changes. Leave without saving them?')).toBeNull();
+  });
+
+  it('a draft can be published from its edit screen', async () => {
+    await start();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a listing' }));
+    await fillHandyman();
+    await fireEvent.press(screen.getByRole('button', { name: 'Save draft' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Edit Sample Handyman Service' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Save and publish' }));
+    expect(await screen.findByText('Live')).toBeTruthy();
+  });
+
+  it('number keypads get a Done button that closes the keyboard', async () => {
+    const { Keyboard } = require('react-native');
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    await start();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a listing' }));
+    for (const label of ['Phone', 'ZIP code', 'Minimum age']) {
+      expect(screen.getByLabelText(label).props.inputAccessoryViewID).toBe('numbers-done');
+    }
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    expect(dismiss).toHaveBeenCalled();
+  });
+});
