@@ -234,7 +234,7 @@ function ListingForm({ repo, user, editing, onDone }: { repo: ListingRepo; user:
       {FIELDS.map((fd) => (
         <View key={fd.key} style={st.field}>
           <Label text={`${fd.label} *`} />
-          <Text style={st.hint}>{fd.hint}</Text>
+          <Text maxFontSizeMultiplier={1.6} style={st.hint}>{fd.hint}</Text>
           <TextInput
             accessibilityLabel={fd.label} accessibilityHint={fd.hint} style={st.input}
             value={fd.key === 'minAge' ? minAge : String(f[fd.key] ?? '')}
@@ -248,7 +248,7 @@ function ListingForm({ repo, user, editing, onDone }: { repo: ListingRepo; user:
       {servesZips(f.kind) && (
         <View style={st.field}>
           <Label text={`${ZIPS_FIELD.label} *`} />
-          <Text style={st.hint}>{ZIPS_FIELD.hint}</Text>
+          <Text maxFontSizeMultiplier={1.6} style={st.hint}>{ZIPS_FIELD.hint}</Text>
           <TextInput
             accessibilityLabel={ZIPS_FIELD.label} accessibilityHint={ZIPS_FIELD.hint} style={[st.input, { minHeight: 80 }]}
             multiline value={zipText} onChangeText={setZipText} keyboardType="numbers-and-punctuation"
@@ -308,7 +308,8 @@ function KindChoice({ value, onChange }: { value: ListingInput['kind']; onChange
 }
 
 function Label({ text }: { text: string }) {
-  return <Text maxFontSizeMultiplier={2} style={st.label}>{text}</Text>;
+  // Field names may grow a little more than their examples (1.6×), so a name never reads smaller than its example.
+  return <Text maxFontSizeMultiplier={2.2} style={st.label}>{text}</Text>;
 }
 
 const SIGNED_OUT = 'You have been signed out. Sign in again (Sign out, then sign back in), then make your changes again.';

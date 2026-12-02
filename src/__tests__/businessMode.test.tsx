@@ -370,4 +370,15 @@ describe('Review fixes', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Back to deals' }));
     expect(mockReplace).toHaveBeenCalledWith('/');
   });
+
+  it('at the largest text size a field name never ends up smaller than its example', async () => {
+    await mount(new SupabaseBusinessAuth(fakeSupabase().client));
+    await signIn();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a listing' }));
+    const label = screen.getByText('Business name *');
+    const hint = screen.getByText('For example "Potomac Village Bakery".');
+    const size = (el: { props: Record<string, any> }) => [el.props.style].flat(9).reduce((n: number, x: any) => x?.fontSize ?? n, 0);
+    const largest = (el: { props: Record<string, any> }) => size(el) * (el.props.maxFontSizeMultiplier ?? 3.1);
+    expect(largest(label)).toBeGreaterThanOrEqual(largest(hint));
+  });
 });
