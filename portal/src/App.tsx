@@ -8,11 +8,20 @@ import { SignIn } from './screens/SignIn';
 
 type View = { name: 'list' } | { name: 'form'; editing: BusinessListing | null };
 
+/** A sign-in link that failed comes back as #error=…; read it once, then clear it from the address bar. */
+function takeLinkError(): string | null {
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  if (!hash.get('error')) return null;
+  window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  return 'That sign-in link has expired or was already used. Enter your email below and we will send a new one.';
+}
+
 const SAMPLE_NOTICE = 'Sample data: this is a test version. Listings here are fictional and only visible to testers.';
 
 export function App({ repo, auth, notice = SAMPLE_NOTICE }: { repo: ListingRepo; auth: PortalAuth; notice?: string }) {
   const [user, setUser] = useState(auth.current());
   const [view, setView] = useState<View>({ name: 'list' });
+  const [linkError] = useState(takeLinkError);
   useEffect(() => auth.onChange(() => { setUser(auth.current()); setView({ name: 'list' }); }), [auth]);
 
   return (
@@ -33,6 +42,7 @@ export function App({ repo, auth, notice = SAMPLE_NOTICE }: { repo: ListingRepo;
         )}
       </header>
       <p className="sample">{notice}</p>
+      {!user && linkError && <p className="error card" role="alert">{linkError}</p>}
       {!user && <SignIn onSignIn={(email) => auth.signIn(email)} />}
       {user && view.name === 'list' && (
         <MyListings repo={repo} ownerId={user.ownerId} onAdd={() => setView({ name: 'form', editing: null })} onEdit={(l) => setView({ name: 'form', editing: l })} />

@@ -68,4 +68,13 @@ describe('Supabase sign-in for businesses', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't send the sign-in email. Try again in a few minutes.");
     expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
   });
+
+  it('explains an expired or used sign-in link instead of showing a bare form', async () => {
+    window.history.replaceState(null, '', '/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired');
+    const sb = fakeSupabase();
+    render(<App repo={new MemoryListingRepo()} auth={new SupabaseAuth(sb.client, 'https://p')} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'That sign-in link has expired or was already used. Enter your email below and we will send a new one.');
+    expect(window.location.hash).toBe('');
+  });
 });
