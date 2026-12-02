@@ -42,3 +42,12 @@ mobile "Private Test Handyman" serving 20850/20852/20854).
 - Server refuses: owner setting status (403), inserting a live listing (403), changing owner (403), editing another
   business (0 rows), pausing another business ("not your listing"); P.O. box blocked on publish and takes a live listing down on edit.
 - Found and fixed: an expired or reused sign-in link showed a bare form; it now explains and offers a new link.
+
+## App business mode — iPhone test, Dec 2, 2026 (Expo Go, live Supabase)
+- Today → "Own a business? List your senior discount, free" opens the business area.
+- Email → 6-digit code arrives first in the email (code-first template) → signed in on the phone.
+- Publishing with empty fields lists each missing field; nothing saved.
+- Published a storefront from the phone → live in Supabase and in shopper search ("Listed by the business").
+- Pause → gone for shoppers; Resume → back; Edit 10% → 15% → shopper sees 15% at once.
+- App restarted → still signed in (expo-sqlite session storage). Sign out → back to the sign-in screen.
+- Test listing and account deleted afterwards. Not yet checked on the phone: largest text size, Android.
