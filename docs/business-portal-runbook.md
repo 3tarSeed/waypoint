@@ -50,4 +50,8 @@ mobile "Private Test Handyman" serving 20850/20852/20854).
 - Published a storefront from the phone → live in Supabase and in shopper search ("Listed by the business").
 - Pause → gone for shoppers; Resume → back; Edit 10% → 15% → shopper sees 15% at once.
 - App restarted → still signed in (expo-sqlite session storage). Sign out → back to the sign-in screen.
-- Test listing and account deleted afterwards. Not yet checked on the phone: largest text size, Android.
+- Test listing and account deleted afterwards.
+- Largest text size (Larger Accessibility Sizes, slider at maximum): sign-in, code, listings and the whole form
+  wrap without clipping; code box fits; buttons fit. Found and fixed: field examples grew larger than field names
+  (examples now capped at 1.6×, names at 2.2×). Phone's text setting restored afterwards.
+- Android: not yet tested — no Android phone or emulator available (Android Studio is not installed on the Mac).
