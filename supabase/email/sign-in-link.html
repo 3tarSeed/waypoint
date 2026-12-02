@@ -1,0 +1,30 @@
+<!-- Waypoint sign-in email. Paste into Supabase: Authentication → Emails → "Magic link" AND "Confirm signup"
+     (a business's first sign-in uses "Confirm signup"; later ones use "Magic link").
+     Subject for both: Your Waypoint sign-in link -->
+<div style="background:#FAF7EF;padding:32px 16px;font-family:Arial,Helvetica,sans-serif;color:#142B3A;">
+  <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #E6DFCC;border-radius:12px;padding:32px 28px;">
+    <p style="margin:0 0 20px;font-family:Georgia,'Times New Roman',serif;font-size:22px;font-weight:bold;color:#142B3A;">
+      Waypoint for Businesses
+    </p>
+    <p style="margin:0 0 16px;font-size:18px;line-height:1.5;">Here is your sign-in link.</p>
+    <p style="margin:0 0 24px;font-size:18px;line-height:1.5;">
+      Press the button to open your listings. The link works once and expires in one hour.
+    </p>
+    <p style="margin:0 0 28px;">
+      <a href="{{ .ConfirmationURL }}"
+         style="display:inline-block;background:#216347;color:#ffffff;text-decoration:none;font-size:18px;font-weight:bold;padding:14px 28px;border-radius:999px;">
+        Sign in to Waypoint
+      </a>
+    </p>
+    <p style="margin:0 0 8px;font-size:15px;line-height:1.5;color:#3E5262;">
+      If the button doesn't work, copy this address into your browser:
+    </p>
+    <p style="margin:0 0 24px;font-size:14px;line-height:1.5;word-break:break-all;color:#3E5262;">{{ .ConfirmationURL }}</p>
+    <p style="margin:0;font-size:15px;line-height:1.5;color:#3E5262;">
+      Didn't ask to sign in? You can ignore this email. Nobody can sign in without this link.
+    </p>
+  </div>
+  <p style="max-width:520px;margin:16px auto 0;font-size:13px;line-height:1.5;color:#3E5262;text-align:center;">
+    Sent by Waypoint from gooddealahead.com because someone entered this address at seniorpoint.netlify.app.
+  </p>
+</div>
