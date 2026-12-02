@@ -3,18 +3,21 @@
 ## Where things live
 - **Database:** Supabase project `jdedulnhjbgeobvaqedj` (named Waypoint; it also holds an unrelated app's `radar_*` tables, which Waypoint never touches).
   Schema: `supabase/migrations/20261201_business_listings.sql` (applied 2026-12-01 as `waypoint_business_listings`), plus `20261202_online_listings.sql` (applied as `waypoint_online_listings`).
-- **Portal:** `portal/`, deployed by Netlify from GitHub `3tarSeed/waypoint` using `netlify.toml`.
+- **Portal:** https://gooddealahead.com (www and seniorpoint.netlify.app forward there). `portal/`, deployed by Netlify
+  (site `seniorpoint`) from GitHub `3tarSeed/waypoint` using `netlify.toml`. Domain registered and DNS at Cloudflare:
+  apex CNAME → apex-loadbalancer.netlify.com, www CNAME → seniorpoint.netlify.app (both DNS only), plus Resend's 4 email records.
+- **Email:** sign-in emails from `Waypoint <signin@gooddealahead.com>` through Resend (custom SMTP in Supabase);
+  template in `supabase/email/sign-in-link.html` (used for both "Confirm sign up" and "Magic link"). Limit 100/hour.
 - **Phone app:** reads live listings from Supabase (`shared/listings/publicRest.ts`, settings in `shared/listings/supabaseConfig.ts`).
   `EXPO_PUBLIC_DEMO_API=1 npx expo start` switches it back to the walkthrough demo backend (`npm run demo`).
 - **Keys:** only the publishable key is in the code and Netlify settings, and it is public by design. Never put the
   service-role key or any secret key in this repository; the repository is public.
 
 ## One-time setup (Supabase dashboard)
-1. Authentication → URL Configuration: set **Site URL** to the Netlify address, and add it under **Redirect URLs**.
-   Sign-in links go back to that page; without this they go to localhost.
-2. Authentication → SMTP: connect an email service (for example Resend, Postmark or Amazon SES) with a sender on
-   your own domain. **Until this is done, sign-in emails reach only members of the Supabase team, a few per hour,
-   so real businesses cannot sign up.** Then raise Authentication → Rate Limits → emails per hour as needed.
+1. Authentication → URL Configuration: **Site URL** `https://gooddealahead.com`; **Redirect URLs** gooddealahead.com and
+   seniorpoint.netlify.app (done Dec 1, 2026).
+2. Authentication → SMTP: Resend (`smtp.resend.com:465`, user `resend`, password = a sending-only Resend key for
+   gooddealahead.com, kept only in Supabase) — done Dec 1, 2026. Rate limit raised to 100 emails/hour.
 
 ## Checks
 - `npm run test:db` — database rules on a local copy of Postgres (no network).

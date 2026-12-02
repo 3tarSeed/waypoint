@@ -17,3 +17,10 @@
   [headers.values]
     X-Frame-Options = "DENY"
     Referrer-Policy = "strict-origin-when-cross-origin"
+
+# The portal lives at gooddealahead.com; the old Netlify address forwards there (the #… of a sign-in link is kept by the browser).
+[[redirects]]
+  from = "https://seniorpoint.netlify.app/*"
+  to = "https://gooddealahead.com/:splat"
+  status = 301
+  force = true
