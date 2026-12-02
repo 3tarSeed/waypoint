@@ -25,3 +25,14 @@
 ## Removing test listings
 In the Supabase SQL editor: `delete from public.business_listings where name like 'Sample %';`
 (Listings by real businesses are theirs; pause rather than delete unless they ask.)
+
+## Private test — Dec 1, 2026 (live Supabase, live portal, email via Resend from gooddealahead.com)
+Test accounts: adam.gouda+bakery@, +handyman@, +phone@gmail.com (storefront "Private Test Bakery" 20854;
+mobile "Private Test Handyman" serving 20850/20852/20854).
+- Sign-up and sign-in emails arrive in Gmail Primary, Waypoint design; link opens the portal signed in (Mac and iPhone/Gmail→Chrome).
+- Publish → live. Edit → shoppers see the new savings at once. Pause → gone. Resume → back.
+- Shopper ZIPs: 20850/20852/20854 see handyman ("serves your area") + bakery; 20877 and 20910 see bakery only; 21201 sees neither.
+- Handyman street never reaches shoppers; shoppers cannot read the private table (401).
+- Server refuses: owner setting status (403), inserting a live listing (403), changing owner (403), editing another
+  business (0 rows), pausing another business ("not your listing"); P.O. box blocked on publish and takes a live listing down on edit.
+- Found and fixed: an expired or reused sign-in link showed a bare form; it now explains and offers a new link.
