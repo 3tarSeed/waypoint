@@ -94,3 +94,12 @@ describe('Searching near a point (real Postgres via PGlite)', () => {
     ]);
   });
 });
+
+describe('Chains with a store list', () => {
+  it('names each chain that has stores, once, for anyone', async () => {
+    const db = await freshDb();
+    await db.exec(`insert into chain_stores (id, brand_id, name, lat, lng) values ('a:1','ross','Ross',1,1),('a:2','ross','Ross',2,2),('b:1','kohls','Kohl''s',3,3)`);
+    const rows = await as(db, null, async () => (await db.query<{ c: string }>('select chains_with_stores() as c')).rows.map((r) => r.c));
+    expect(rows).toEqual(['kohls', 'ross']);
+  });
+});

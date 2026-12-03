@@ -59,6 +59,11 @@ describe('Nearby stores from Supabase', () => {
     expect(c.calls).toHaveLength(1);
   });
 
+  it('lists the chains that have store lists, in either shape the server sends', async () => {
+    expect(await new SupabaseNearby(fakeClient(null, { rows: ['kohls', 'ross'] })).chainsWithStores()).toEqual(['kohls', 'ross']);
+    expect(await new SupabaseNearby(fakeClient(null, { rows: [{ chains_with_stores: 'amc' }] })).chainsWithStores()).toEqual(['amc']);
+  });
+
   it('a failed lookup is an error, not "no such ZIP"', async () => {
     await expect(new SupabaseNearby(fakeClient(null, { fail: true })).load({ kind: 'zip', zip: '20854' }, 10, ['kohls'])).rejects.toThrow('down');
   });

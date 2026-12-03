@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { NEARBY_MILES } from '../../shared/listings/visibility';
-import type { Catalog } from '../domain/catalog';
+import { withListedChains, type Catalog } from '../domain/catalog';
 import type { AgeBracket, Membership, Report, Store } from '../domain/types';
 import { NoLocation, roundPoint, type LocationSource } from './location';
 import { CatalogNearby, type Centre, type NearbySource, type Place } from './nearby';
@@ -143,7 +143,15 @@ export function AppStateProvider({ children, catalog, profileStore, reportsStore
     p.id.then((id) => { if (id) reportsStore.remove(id).catch(() => {}); });
   }, [reportsStore]);
 
-  const source = useMemo(() => nearby ?? new CatalogNearby(catalog), [nearby, catalog]);
+  const source = useMemo<NearbySource>(() => nearby ?? new CatalogNearby(catalog), [nearby, catalog]);
+  // Which chains have store lists decides where "in store once listed" deals show. Until known, they stay nationwide.
+  const [listed, setListed] = useState<string[]>([]);
+  useEffect(() => {
+    let live = true;
+    source.chainsWithStores?.().then((c) => { if (live) setListed(c); }, () => {});
+    return () => { live = false; };
+  }, [source]);
+  const liveCatalog = useMemo(() => withListedChains(catalog, listed), [catalog, listed]);
   const locator = useMemo(() => location ?? new NoLocation(), [location]);
   const miles = profile.miles ?? NEARBY_MILES;
 
@@ -182,7 +190,7 @@ export function AppStateProvider({ children, catalog, profileStore, reportsStore
     if (nearMe && here) return { kind: 'here', lat: here.lat, lng: here.lng };
     return profile.zip && /^\d{5}$/.test(profile.zip) ? { kind: 'zip', zip: profile.zip } : null;
   }, [nearMe, here, profile.zip]);
-  const area = useArea(place, miles, catalog, source);
+  const area = useArea(place, miles, liveCatalog, source);
 
   // Typing a ZIP code switches back from "Near me".
   const setZip = useCallback((zip: string) => update(({ nearMe: _, ...p }) => ({ ...p, zip })), [update]);

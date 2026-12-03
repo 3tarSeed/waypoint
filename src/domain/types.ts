@@ -45,6 +45,8 @@ export interface Offer {
   participation: Participation;
   namedStoreIds?: string[];
   nationwide: boolean;
+  /** A nationwide deal that moves to the chain's real stores as soon as its store list is loaded. */
+  inStoreWhenListed?: boolean;
   category: Category;
   sourceUrl: string;
   sourceCheckedAt: string;

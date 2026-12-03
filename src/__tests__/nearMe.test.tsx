@@ -287,3 +287,31 @@ describe('Search on the map', () => {
     expect(screen.getByText('No stores match "zzz" within 25 miles.')).toBeTruthy();
   });
 });
+
+describe('A deal that moves to real stores once its chain is listed', () => {
+  const michaels: Store = { ...ross('michaels:1', 'Rockville', POTOMAC.lat + 0.05), brandId: 'michaels' };
+  class ListedNearby extends FakeNearby {
+    constructor(private chains: string[]) { super(); }
+    async load(place: Place, miles: number): Promise<Area> {
+      const a = await super.load(place, miles);
+      return { ...a, stores: [...a.stores, michaels] };
+    }
+    async chainsWithStores() { return this.chains; }
+  }
+
+  it('Michaels shows company-wide while its stores are not listed', async () => {
+    await show({ nearby: new ListedNearby(['ross']) });
+    await screen.findByText(/Gaithersburg · /);
+    expect(screen.queryByText(/^Michaels · Rockville/)).toBeNull();
+    expect(screen.getAllByText(/Michaels/).length).toBeGreaterThan(0); // under Nationwide offers
+  });
+
+  it('once Michaels stores are listed, the deal shows at the nearby store and asks for its stores', async () => {
+    const nearby = new ListedNearby(['ross', 'michaels']);
+    await show({ nearby });
+    expect(await screen.findByText(/^Michaels · Rockville · \d+\.\d mi/)).toBeTruthy();
+    expect(nearby.calls.length).toBeGreaterThan(0);
+    await fireEvent.press(radio('Map'));
+    expect(screen.getByRole('button', { name: /^Michaels, Rockville, / })).toBeTruthy();
+  });
+});

@@ -1,9 +1,9 @@
 // Waypoint reference-data loader (Supabase Edge Function).
 // - job=zips: loads every US ZIP Code Tabulation Area centre from the Census Bureau Gazetteer (public data).
 // - job=list&match=<regex>: lists All the Places spider files whose names match (to find a chain's spider).
-// - job=probe&spider=<spider file>: that spider's file size in each recent run (to see which runs have data).
-// - job=stores&brand=<our brand id>&spider=<spider file>: loads that chain's US stores from the newest
-//   All the Places run (CC0 data) that has them, looking back up to 6 runs when a spider failed that week,
+// - job=probe&spider=<spider file>: how many stores that spider found in each recent run (from the runs' stats).
+// - job=stores&brand=<our brand id>&spider=<spider file>[&min=<stores>]: loads that chain's US stores from the newest
+//   All the Places run (CC0 data) where the spider found at least `min` stores, looking back up to 6 weekly runs,
 //   reading only that one file out of the run's large zip with HTTP range requests.
 // Callers must send x-loader-key matching private.loader_key (checked by the database; never stored in code).
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -122,38 +122,56 @@ async function listSpiders(match: string) {
 
 type Feature = { geometry?: { type: string; coordinates: [number, number] }; properties: Record<string, string | undefined> };
 
+type Run = { run_id: string; output_url: string };
+const statsUrl = (run_id: string) => `https://alltheplaces-data.openaddresses.io/runs/${run_id}/stats/_results.json`;
+
 /** The newest runs first: the latest, then earlier ones from the history (each with its download). */
-async function recentRuns(): Promise<{ run_id: string; output_url: string }[]> {
+async function recentRuns(): Promise<Run[]> {
   const latest = await latestRun();
   const r = await fetch(ATP_HISTORY);
   if (!r.ok) return [latest];
   const all = (await r.json()) as { run_id: string; output_url?: string }[];
-  const older = all.filter((x): x is { run_id: string; output_url: string } => !!x.output_url && x.run_id < latest.run_id)
+  const older = all.filter((x): x is Run => !!x.output_url && x.run_id < latest.run_id)
     .sort((a, b) => (a.run_id < b.run_id ? 1 : -1));
   return [latest, ...older].slice(0, LOOK_BACK);
 }
 
-/** The size of a spider's file in each recent run, from the zip directories only (nothing is downloaded). */
-async function probe(spider: string): Promise<{ run_id: string; output_url: string; bytes: number; entry?: Entry }[]> {
-  // All runs at once: each needs only a few small range requests.
+/**
+ * How many stores a spider found in each recent run, from each run's small stats file (fast; no zip reading).
+ * A spider that broke that week shows few or no features, and errors.
+ */
+async function probe(spider: string): Promise<(Run & { features: number; errors: number })[]> {
   return await Promise.all((await recentRuns()).map(async (run) => {
-    const entry = (await zipEntries(run.output_url)).find((e) => e.name.replace(/^.*\//, '') === `${spider}.geojson`);
-    return { ...run, bytes: entry?.comp ?? 0, entry };
+    try {
+      const r = await fetch(statsUrl(run.run_id));
+      const stats = r.ok ? ((await r.json()) as { results: { spider: string; features: number; errors: number }[] }) : { results: [] };
+      const mine = stats.results.find((x) => x.spider === spider);
+      return { ...run, features: mine?.features ?? 0, errors: mine?.errors ?? 0 };
+    } catch {
+      return { ...run, features: 0, errors: -1 };
+    }
   }));
 }
 
-/** A spider's stores from the newest run that has any: some weeks a spider fails and its file is empty or missing. */
-async function spiderText(spider: string): Promise<{ run: { run_id: string }; text: string; skipped: string[] }> {
+/**
+ * A spider's stores from the newest run where it found at least `min` stores: some weeks a spider fails and its
+ * file is empty, missing or partial, and a partial list would hide deals from shoppers near the missing stores.
+ */
+async function spiderText(spider: string, min: number): Promise<{ run: Run; text: string; skipped: string[] }> {
   const runs = await probe(spider);
-  // An empty feature collection compresses to well under 200 bytes.
-  const pick = runs.find((r) => r.entry && r.bytes > 200);
-  if (!pick) throw new Error(`${spider}: no stores in the last ${LOOK_BACK} runs; kept the old list`);
+  const pick = runs.find((r) => r.features >= Math.max(min, 1));
+  if (!pick) {
+    const seen = runs.map((r) => `${r.run_id}: ${r.features}`).join(', ');
+    throw new Error(`${spider}: no run in the last ${LOOK_BACK} found ${Math.max(min, 1)}+ stores (${seen}); kept the old list`);
+  }
+  const entry = (await zipEntries(pick.output_url)).find((e) => e.name.replace(/^.*\//, '') === `${spider}.geojson`);
+  if (!entry) throw new Error(`no ${spider}.geojson in run ${pick.run_id}`);
   const skipped = runs.slice(0, runs.indexOf(pick)).map((r) => r.run_id);
-  return { run: pick, text: await zipRead(pick.output_url, pick.entry!), skipped };
+  return { run: pick, text: await zipRead(pick.output_url, entry), skipped };
 }
 
-async function loadStores(brand: string, spider: string) {
-  const { run, text, skipped } = await spiderText(spider);
+async function loadStores(brand: string, spider: string, min: number) {
+  const { run, text, skipped } = await spiderText(spider, min);
   const fc = JSON.parse(text) as { features: Feature[] };
   const rows = fc.features
     .filter((f) => f.geometry?.type === 'Point' && (f.properties['addr:country'] ?? 'US') === 'US')
@@ -192,8 +210,8 @@ Deno.serve(async (req) => {
     const job = q.get('job');
     if (job === 'zips') return json(await loadZips());
     if (job === 'list') return json(await listSpiders(q.get('match') ?? '^$'));
-    if (job === 'stores') return json(await loadStores(q.get('brand')!, q.get('spider')!));
-    if (job === 'probe') return json((await probe(q.get('spider')!)).map(({ run_id, bytes }) => ({ run_id, bytes })));
+    if (job === 'stores') return json(await loadStores(q.get('brand')!, q.get('spider')!, Number(q.get('min') ?? 1) || 1));
+    if (job === 'probe') return json((await probe(q.get('spider')!)).map(({ run_id, features, errors }) => ({ run_id, features, errors })));
     return json({ error: 'unknown job' }, 400);
   } catch (e) {
     return json({ error: String(e instanceof Error ? e.message : e) }, 500);

@@ -66,6 +66,9 @@ describe('Nationwide stores (real Postgres via PGlite)', () => {
     expect(call.headers['x-loader-key']).toMatch(/^[0-9a-f]{64}$/);
     const jobs = (await db.query<{ jobname: string }>(`select jobname from cron.job where jobname like 'waypoint-stores-%' order by 1`)).rows.map((r) => r.jobname);
     expect(jobs).toEqual(['waypoint-stores-amc', 'waypoint-stores-dennys', 'waypoint-stores-kohls', 'waypoint-stores-michaels', 'waypoint-stores-ross']);
+    // Every chain insists on a near-complete list before replacing what it has.
+    const cmds = (await db.query<{ command: string }>(`select command from cron.job where jobname like 'waypoint-stores-%'`)).rows;
+    expect(cmds.every((c) => /&min=\d{3,4}'/.test(c.command))).toBe(true);
   });
 
   it('live business listings carry their ZIP centre', async () => {

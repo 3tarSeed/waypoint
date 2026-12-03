@@ -12,6 +12,8 @@ export type Area = { centre: Centre | null; zip: string | null; stores: Store[] 
 
 export interface NearbySource {
   load(place: Place, miles: number, brandIds: string[]): Promise<Area>;
+  /** The chains that have a store list (once per launch). */
+  chainsWithStores?(): Promise<string[]>;
 }
 
 /** Store data arrives as the chain writes it ("BETHESDA", "Rockville"); show every city the same way. */
@@ -59,6 +61,11 @@ export class SupabaseNearby implements NearbySource {
     const s = await this.sb.rpc('stores_near_point', { p_lat: centre.lat, p_lng: centre.lng, p_miles: miles, p_brands: brandIds });
     if (s.error) throw s.error;
     return { centre, zip, stores: ((s.data as StoreRow[] | null) ?? []).map(rowToStore) };
+  }
+  async chainsWithStores(): Promise<string[]> {
+    const r = await this.sb.rpc('chains_with_stores', {});
+    if (r.error) throw r.error;
+    return ((r.data as (string | { chains_with_stores: string })[] | null) ?? []).map((x) => (typeof x === 'string' ? x : x.chains_with_stores));
   }
 }
 

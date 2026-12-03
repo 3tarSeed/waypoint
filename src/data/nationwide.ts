@@ -7,7 +7,8 @@ import type { Brand, Offer } from '../domain/types';
  * and tell people to ask before they pay.
  *
  * In-store deals (nationwide: false) show at the chain's real stores within 10 miles of the shopper, loaded monthly
- * from All the Places. Michaels stays company-wide until its store list loads (the latest run had none).
+ * from All the Places. Michaels is company-wide until its store list loads (its collector has been failing upstream),
+ * then moves to its real stores by itself (inStoreWhenListed).
  */
 const CHECKED = '2026-12-02';
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
@@ -50,7 +51,7 @@ const offers: Offer[] = [
     limits: 'US only. One discount per day. Some items are excluded. You need a free Michaels Rewards account.',
     howToClaim: 'Sign up for the discount in your Michaels Rewards account, or show an ID at the register.',
     claimSteps: ['Create a free Michaels Rewards account if you don’t have one.', 'Register for the 55+ discount in your account, or show an ID at the register.', 'Give your Rewards phone number at checkout.'],
-    participation: 'all', nationwide: true, category: 'local',
+    participation: 'all', nationwide: true, inStoreWhenListed: true, category: 'local',
     sourceUrl: 'https://www.michaels.com/senior-discount', sourceCheckedAt: CHECKED,
     askScript: 'Can you add the 55+ discount to my Michaels Rewards purchase?',
   },
