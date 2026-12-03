@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import MapView, { Circle, Marker } from 'react-native-maps';
 import { useRouter } from 'expo-router';
@@ -82,6 +82,11 @@ export function DealMap({ rows, origin, miles, notOnMap, emptyText }: {
   }, [selectedId, pins]);
   // Show the whole distance ring, with a little room around it.
   const delta = ((2 * miles) / 69) * 1.15;
+  const region = { latitude: origin.lat, longitude: origin.lng, latitudeDelta: delta, longitudeDelta: delta / Math.cos((origin.lat * Math.PI) / 180) };
+  // Android can drop the starting position when the map is laid out late (inside a scrolling screen), so move
+  // there again once the map says it is ready.
+  const mapRef = useRef<MapView>(null);
+  const onReady = () => mapRef.current?.animateToRegion?.(region, 0);
 
   return (
     <View style={st.wrap}>
@@ -92,7 +97,9 @@ export function DealMap({ rows, origin, miles, notOnMap, emptyText }: {
         accessible
         accessibilityLabel={`Map of ${storeCount === 1 ? '1 store' : `${storeCount} stores`}. The list shows the same deals.`}
         style={st.map}
-        initialRegion={{ latitude: origin.lat, longitude: origin.lng, latitudeDelta: delta, longitudeDelta: delta / Math.cos((origin.lat * Math.PI) / 180) }}
+        ref={mapRef}
+        initialRegion={region}
+        onMapReady={onReady}
         showsUserLocation={false}
         toolbarEnabled={false}
         rotateEnabled={false}

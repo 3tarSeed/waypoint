@@ -144,6 +144,14 @@ describe('Use my location', () => {
     expect(await screen.findByText(/couldn't find your location just now/)).toBeTruthy();
   });
 
+  it('when location is switched off for the whole phone, it says so plainly and keeps the ZIP', async () => {
+    await show({ location: new FakeLocation({ ok: false, reason: 'off' }) });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Use my location' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText(/Location is turned off on this phone/)).toBeTruthy();
+    expect(screen.getByText('Near 20854')).toBeTruthy();
+  });
+
   it('next time the app opens, it reads the position again without a prompt', async () => {
     const location = new FakeLocation(AT_HOME);
     await show({ profile: { ...ME, nearMe: true }, location });

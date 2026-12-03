@@ -44,7 +44,7 @@ type AppStateValue = {
 };
 
 export type AreaStatus = 'loading' | 'ready' | 'unknown' | 'error';
-export type LocationStatus = 'off' | 'asking' | 'on' | 'denied' | 'unavailable';
+export type LocationStatus = 'off' | 'asking' | 'on' | 'denied' | 'unavailable' | 'phone_off';
 export const MILE_CHOICES = [5, 10, 25] as const;
 
 const Ctx = createContext<AppStateValue | null>(null);
@@ -163,7 +163,7 @@ export function AppStateProvider({ children, catalog, profileStore, reportsStore
   const readLocation = useCallback(async (ask: boolean): Promise<LocationStatus> => {
     setLocationStatus('asking');
     const fix = await locator.current({ ask });
-    if (!fix.ok) { setLocationStatus(fix.reason); return fix.reason; }
+    if (!fix.ok) { const r = fix.reason === 'off' ? 'phone_off' : fix.reason; setLocationStatus(r); return r; }
     setHere(roundPoint(fix.lat, fix.lng));
     setLocationStatus('on');
     return 'on';

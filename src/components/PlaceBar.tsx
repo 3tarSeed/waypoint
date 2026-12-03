@@ -88,6 +88,9 @@ export function PlaceBar({ view, onView }: { view?: DealView; onView?(v: DealVie
       {!nearMe && locationStatus === 'denied' && (
         <Text style={ui.body}>{`Location is off for Waypoint. To use it, allow location for Waypoint in your phone's Settings. Showing deals near ${zip}.`}</Text>
       )}
+      {!nearMe && locationStatus === 'phone_off' && (
+        <Text style={ui.body}>{`Location is turned off on this phone. To use it, turn on Location in your phone's Settings. Showing deals near ${zip}.`}</Text>
+      )}
       {!nearMe && locationStatus === 'unavailable' && (
         <Text style={ui.body}>{`We couldn't find your location just now. Showing deals near ${zip}.`}</Text>
       )}

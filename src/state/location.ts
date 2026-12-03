@@ -1,7 +1,7 @@
 import * as Location from 'expo-location';
 
 /** A reading of where the phone is, or why there isn't one. */
-export type Fix = { ok: true; lat: number; lng: number } | { ok: false; reason: 'denied' | 'unavailable' };
+export type Fix = { ok: true; lat: number; lng: number } | { ok: false; reason: 'denied' | 'unavailable' | 'off' };
 
 export interface LocationSource {
   /** One reading. `ask` shows the phone's permission prompt if needed; without it, a missing permission is 'denied'. */
@@ -20,10 +20,15 @@ export class DeviceLocation implements LocationSource {
     try {
       const perm = ask ? await Location.requestForegroundPermissionsAsync() : await Location.getForegroundPermissionsAsync();
       if (perm.status !== 'granted') return { ok: false, reason: 'denied' };
-      // About 100 m is plenty; give up after 10 seconds and use the last known reading if there is one.
-      // No second Android prompt asking to turn on Google's location accuracy service: one question is enough.
-      const pos = (await withTimeout(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced, mayShowUserSettingsDialog: false }).catch(() => null), 10_000))
-        ?? (await Location.getLastKnownPositionAsync({ maxAge: 30 * 60_000 }));
+      // Location switched off for the whole phone: no app can get a reading, so say so plainly.
+      if (!(await Location.hasServicesEnabledAsync().catch(() => true))) return { ok: false, reason: 'off' };
+      // A reading from the last half hour answers at once. Otherwise ask in two ways at once and take the first
+      // answer: "balanced" (Wi-Fi and cell towers, fast indoors) needs Google's location service on Android, which
+      // people may have declined; "high" uses GPS and works without it. No second Android prompt either way.
+      const recent = await Location.getLastKnownPositionAsync({ maxAge: 30 * 60_000 }).catch(() => null);
+      const reading = (accuracy: Location.Accuracy) =>
+        Location.getCurrentPositionAsync({ accuracy, mayShowUserSettingsDialog: false }).catch(() => new Promise<never>(() => {}));
+      const pos = recent ?? (await withTimeout(Promise.race([reading(Location.Accuracy.Balanced), reading(Location.Accuracy.High)]), 15_000));
       if (!pos) return { ok: false, reason: 'unavailable' };
       return { ok: true, ...roundPoint(pos.coords.latitude, pos.coords.longitude) };
     } catch {
