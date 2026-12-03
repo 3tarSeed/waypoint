@@ -92,7 +92,8 @@ mobile "Private Test Handyman" serving 20850/20852/20854).
   A bad or empty run never wipes a chain: the loader keeps the old list if the new one is empty or under 60%.
 - Check a refresh: `select brand_id, count(*) from chain_stores group by 1;` and
   `select id, status_code, content from net._http_response order by id desc limit 6;`
-- If a request sits in `net.http_request_queue` and never runs: `select net.worker_restart();`
+- A request stays in `net.http_request_queue` while it is in flight (a store load takes 1–2 minutes). Only if it
+  sits there for more than 5 minutes with no function log: `select net.worker_restart();`
 - Adding a chain: add its offer with `nationwide: false`, find its spider, load it once, add a cron job.
 
 ## Map and near-me search (Dec 3)
@@ -111,3 +112,19 @@ mobile "Private Test Handyman" serving 20850/20852/20854).
   Maps API key** (Maps SDK for Android, restricted to the app's package and signing fingerprint) set as
   `androidGoogleMapsApiKey`. The web build shows a note instead of a map (`DealMap.web.tsx`).
 - Search matches company keywords ("movies", "clothes", "train") and local businesses' category and product.
+
+## Store lists, map and closures (Dec 3, later)
+
+- **Loader picks a complete run.** `job=probe&spider=<file>` shows how many stores the collector found in each of the
+  last 6 weekly All the Places runs (from each run's `stats/_results.json`, seconds to answer). `job=stores` loads
+  from the newest run with at least `min` stores. Monthly minimums (~70% of a full list): Kohl's 800, Ross 1,400,
+  Michaels 800, Denny's 850, AMC 360. A broken week never replaces a good list.
+- **Michaels:** its collector has failed upstream for 6+ weeks (at most 136 stores, many errors), so the deal stays
+  company-wide. It is marked `inStoreWhenListed`; when its stores load, `chains_with_stores()` reports it and the app
+  shows the deal at nearby Michaels stores by itself.
+- **Map:** stores within a quarter mile share one pin (e.g. a mall); the card lists each store with its own
+  See deal. The map re-fits when the place or distance changes. Search also has List/Map.
+- **Closed stores:** hidden everywhere when 2+ different shoppers' latest report there says "store closed" within
+  60 days, unless someone reported a deal worked there since.
+- **Monthly check:** the scheduled "Waypoint monthly deal re-check" (1st of the month) now also reports store-list
+  health (age, counts, loader errors) from the previous refresh, read-only.
