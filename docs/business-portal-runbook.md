@@ -94,3 +94,20 @@ mobile "Private Test Handyman" serving 20850/20852/20854).
   `select id, status_code, content from net._http_response order by id desc limit 6;`
 - If a request sits in `net.http_request_queue` and never runs: `select net.worker_restart();`
 - Adding a chain: add its offer with `nationwide: false`, find its spider, load it once, add a cron job.
+
+## Map and near-me search (Dec 3)
+
+- Today and Search share one bar: **Near 20854 / Near you**, **Use my location**, **Within 5 / 10 / 25 mi**
+  (10 default, remembered), and on Today **List / Map**.
+- "Use my location": a plain-words explainer, then the phone's prompt. One reading per tap (about 100 m,
+  10-second limit, then last known position), **rounded to 2 decimals (about half a mile) before it leaves the phone**,
+  held in memory only. The saved profile keeps only `nearMe: true`. If permission is later removed, the app quietly
+  uses the ZIP again.
+- Server (migration 20261209, all read-only and public): `stores_near_point(lat, lng, miles, brands)`
+  (`stores_near` now wraps it), `nearest_zip(lat, lng)` (within 25 miles, else null), `listings_near(lat, lng, miles)`
+  (storefronts within the distance, service businesses serving the nearest ZIP, online). The app now fetches
+  business listings by area instead of downloading every live listing.
+- Map: `react-native-maps` (works in Expo Go). iOS uses Apple Maps, no key. **Android store builds need a Google
+  Maps API key** (Maps SDK for Android, restricted to the app's package and signing fingerprint) set as
+  `androidGoogleMapsApiKey`. The web build shows a note instead of a map (`DealMap.web.tsx`).
+- Search matches company keywords ("movies", "clothes", "train") and local businesses' category and product.
