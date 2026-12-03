@@ -13,14 +13,14 @@ const CHECKED = '2026-12-02';
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 
 const brands: Brand[] = [
-  { id: 'kohls', name: "Kohl's" },
-  { id: 'ross', name: 'Ross Dress for Less' },
-  { id: 'michaels', name: 'Michaels' },
-  { id: 'dennys', name: "Denny's" },
-  { id: 'amc', name: 'AMC Theatres' },
-  { id: 'amtrak', name: 'Amtrak' },
-  { id: 'nps', name: 'National Parks & federal lands' },
-  { id: 'choice', name: 'Choice Hotels' },
+  { id: 'kohls', name: "Kohl's", keywords: ['clothing', 'clothes', 'shoes', 'department store', 'home goods'] },
+  { id: 'ross', name: 'Ross Dress for Less', keywords: ['clothing', 'clothes', 'shoes', 'discount store', 'home goods'] },
+  { id: 'michaels', name: 'Michaels', keywords: ['crafts', 'art supplies', 'hobby', 'framing'] },
+  { id: 'dennys', name: "Denny's", keywords: ['restaurant', 'diner', 'breakfast', 'food', 'eat'] },
+  { id: 'amc', name: 'AMC Theatres', keywords: ['movies', 'movie', 'cinema', 'theater', 'film'] },
+  { id: 'amtrak', name: 'Amtrak', keywords: ['train', 'rail', 'travel'] },
+  { id: 'nps', name: 'National Parks & federal lands', keywords: ['parks', 'park pass', 'travel', 'outdoors'] },
+  { id: 'choice', name: 'Choice Hotels', keywords: ['hotel', 'motel', 'travel', 'lodging'] },
 ];
 
 const offers: Offer[] = [

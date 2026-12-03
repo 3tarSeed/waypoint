@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { PublicListing } from '../../shared/listings/types';
 import { NATIONWIDE_CATALOG } from '../data/nationwide';
 import type { Store } from '../domain/types';
+import { SearchScreen } from '../screens/SearchScreen';
 import { TodayScreen } from '../screens/TodayScreen';
 import { AppStateProvider } from '../state/AppState';
 import { ListingsSourceProvider } from '../state/ListingsSource';
@@ -160,5 +161,39 @@ describe('Use my location', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Use my ZIP code instead' }));
     expect(await screen.findByText('Near 20854')).toBeTruthy();
     expect(profileStore.current().nearMe).toBeUndefined();
+  });
+});
+
+describe('Search near me', () => {
+  const showSearch = async (profile: Profile = ME, location?: LocationSource) => {
+    await render(
+      <AppStateProvider catalog={NATIONWIDE_CATALOG} profileStore={new MemoryProfileStore(profile)} reportsStore={new MemoryReportsStore()} nearby={new FakeNearby()} location={location} now={TUESDAY}>
+        <ListingsSourceProvider repo={listingsRepo()}><SearchScreen /></ListingsSourceProvider>
+      </AppStateProvider>,
+    );
+  };
+
+  it('finds a store by the kind of place, from the phone\'s location', async () => {
+    await showSearch({ ...ME, nearMe: true }, new FakeLocation(AT_HOME));
+    await screen.findByText('Near you (20854)');
+    await fireEvent.changeText(screen.getByLabelText('Search deals'), 'clothes');
+    expect(await screen.findByText(/Gaithersburg · /)).toBeTruthy();
+    expect(screen.queryByText(/Frederick · /)).toBeNull();
+  });
+
+  it('when nothing matches nearby, offers the next distance up and finds it there', async () => {
+    await showSearch({ ...ME, miles: 5 });
+    await screen.findByText('Near 20854');
+    await fireEvent.changeText(screen.getByLabelText('Search deals'), 'Gaithersburg');
+    expect(screen.getByText('No deals match "Gaithersburg" within 5 miles near 20854.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try 10 miles' }));
+    expect(await screen.findByText(/Gaithersburg · /)).toBeTruthy();
+  });
+
+  it('at 25 miles there is no wider distance to offer', async () => {
+    await showSearch({ ...ME, miles: 25 });
+    await screen.findByText('Near 20854');
+    await fireEvent.changeText(screen.getByLabelText('Search deals'), 'zzz');
+    expect(screen.queryByRole('button', { name: /^Try \d+ miles/ })).toBeNull();
   });
 });

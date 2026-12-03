@@ -8,6 +8,8 @@ export type ReportReason = 'no_discount' | 'wrong_days' | 'store_closed' | 'othe
 export interface Brand {
   id: string;
   name: string;
+  /** Everyday words people search with ("movies" for a cinema chain). */
+  keywords?: string[];
 }
 
 export interface Store {

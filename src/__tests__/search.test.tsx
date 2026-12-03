@@ -16,7 +16,7 @@ const renderSearch = () =>
 describe('Search', () => {
   it('shows a hint, not every deal, when empty', async () => {
     await renderSearch();
-    expect(screen.getByText(/Search by business, deal or town/)).toBeTruthy();
+    expect(screen.getByText(/Search by business, deal, kind of place or town/)).toBeTruthy();
     expect(screen.queryAllByTestId(/^card-/)).toHaveLength(0);
   });
 
@@ -32,6 +32,6 @@ describe('Search', () => {
   it('says so when nothing matches', async () => {
     await renderSearch();
     await fireEvent.changeText(screen.getByLabelText('Search deals'), 'zzz');
-    expect(screen.getByText('No deals match "zzz" near 20854.')).toBeTruthy();
+    expect(screen.getByText('No deals match "zzz" within 10 miles near 20854.')).toBeTruthy();
   });
 });

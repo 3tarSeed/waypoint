@@ -40,7 +40,7 @@ export function businessRows(listings: PublicListing[], ctx: DealContext): DealR
     // Online businesses have no place to visit: they join the nationwide offers, like company-wide deals.
     const store = l.kind === 'online' ? null : businessStore(l, v.servesArea, centroids);
     rows.push({
-      offer, brand: { id: l.id, name: l.name }, store, miles: v.miles, status: storeStatus(offer.id, store?.id ?? 'online', ctx.reports, ctx.now),
+      offer, brand: { id: l.id, name: l.name, keywords: [l.category, l.product] }, store, miles: v.miles, status: storeStatus(offer.id, store?.id ?? 'online', ctx.reports, ctx.now),
       eligibility: elig, usableToday: true, source: 'business', servesArea: v.servesArea, photos: l.photos ?? [],
     });
   }
