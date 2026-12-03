@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DealCard } from '../components/DealCard';
-import { PlaceBar } from '../components/PlaceBar';
+import { DealMap } from '../components/DealMap';
+import { PlaceBar, type DealView } from '../components/PlaceBar';
 import { Button, s as ui } from '../components/ui';
 import { searchDeals } from '../domain/search';
 import { MILE_CHOICES, useAppState } from '../state/AppState';
@@ -10,7 +11,8 @@ import { useListings } from '../state/ListingsSource';
 import { colors, fonts } from '../theme';
 
 export function SearchScreen() {
-  const { zip, bracket, held, reports, now, catalog, miles, setMiles, nearMe } = useAppState();
+  const { zip, bracket, held, reports, now, catalog, miles, setMiles, nearMe, origin } = useAppState();
+  const [view, setView] = useState<DealView>('list');
   const { listings } = useListings();
   const [query, setQuery] = useState('');
   const rows = searchDeals(query, { catalog, zip, bracket, held, reports, now, listings, radiusMiles: miles });
@@ -30,7 +32,7 @@ export function SearchScreen() {
           style={st.input}
           returnKeyType="search"
         />
-        <PlaceBar />
+        <PlaceBar view={view} onView={setView} />
         {!q && <Text style={ui.body}>{`Search by business, deal, kind of place or town ${where}. Stores with recent problems show here with a warning.`}</Text>}
         {!!q && rows.length === 0 && (
           <>
@@ -38,7 +40,11 @@ export function SearchScreen() {
             {wider && <Button label={`Try ${wider} miles`} variant="secondary" onPress={() => setMiles(wider)} />}
           </>
         )}
-        {rows.map((r) => <DealCard key={`${r.offer.id}-${r.store?.id ?? 'online'}`} row={r} />)}
+        {view === 'map' && origin && !!q && (
+          <DealMap rows={rows} origin={origin} miles={miles} notOnMap={rows.filter((r) => !r.store || r.miles == null).length}
+            emptyText={`No stores match "${q}" within ${miles} miles.`} />
+        )}
+        {view === 'list' && rows.map((r) => <DealCard key={`${r.offer.id}-${r.store?.id ?? 'online'}`} row={r} />)}
       </ScrollView>
     </SafeAreaView>
   );

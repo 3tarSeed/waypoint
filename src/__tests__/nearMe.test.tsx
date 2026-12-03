@@ -251,3 +251,39 @@ describe('Map', () => {
     expect(screen.getByTestId('distance-ring').props.center).toEqual({ latitude: 39.03, longitude: -77.21 });
   });
 });
+
+describe('Map: stores at the same shopping center', () => {
+  it('share one pin; tapping it lists each store with its own See deal', async () => {
+    mockPush.mockClear();
+    const amc: Store = { ...ross('amc:7', 'Gaithersburg', POTOMAC.lat + 0.101), brandId: 'amc' };
+    const nearby = new FakeNearby();
+    nearby.load = async (place: Place, miles: number) => {
+      nearby.calls.push({ place, miles });
+      return { centre: POTOMAC, zip: '20854', stores: [...STORES, amc] };
+    };
+    await show({ nearby });
+    await screen.findAllByText(/Gaithersburg · /);
+    await fireEvent.press(radio('Map'));
+    expect(screen.getByLabelText('Map of 3 stores. The list shows the same deals.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: /^2 stores: Ross Dress for Less and AMC Theatres, Gaithersburg, / }));
+    await fireEvent.press(screen.getByRole('button', { name: /^See deal: AMC Theatres, / }));
+    expect(mockPush).toHaveBeenCalledWith('/deal/amc-senior-ticket/amc:7');
+  });
+});
+
+describe('Search on the map', () => {
+  it('shows only the matching stores as pins', async () => {
+    await render(
+      <AppStateProvider catalog={NATIONWIDE_CATALOG} profileStore={new MemoryProfileStore({ ...ME, miles: 25 })} reportsStore={new MemoryReportsStore()} nearby={new FakeNearby()} now={TUESDAY}>
+        <ListingsSourceProvider repo={listingsRepo()}><SearchScreen /></ListingsSourceProvider>
+      </AppStateProvider>,
+    );
+    await screen.findByText('Near 20854');
+    await fireEvent.changeText(screen.getByLabelText('Search deals'), 'Frederick');
+    await fireEvent.press(radio('Map'));
+    expect(screen.getByLabelText('Map of 1 store. The list shows the same deals.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Ross Dress for Less, Frederick, / })).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Search deals'), 'zzz');
+    expect(screen.getByText('No stores match "zzz" within 25 miles.')).toBeTruthy();
+  });
+});

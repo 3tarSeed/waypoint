@@ -1,14 +1,19 @@
 // Waypoint reference-data loader (Supabase Edge Function).
 // - job=zips: loads every US ZIP Code Tabulation Area centre from the Census Bureau Gazetteer (public data).
 // - job=list&match=<regex>: lists All the Places spider files whose names match (to find a chain's spider).
-// - job=stores&brand=<our brand id>&spider=<spider file>: loads that chain's US stores from the latest
-//   All the Places run (CC0 data), reading only that one file out of the run's large zip with HTTP range requests.
+// - job=probe&spider=<spider file>: that spider's file size in each recent run (to see which runs have data).
+// - job=stores&brand=<our brand id>&spider=<spider file>: loads that chain's US stores from the newest
+//   All the Places run (CC0 data) that has them, looking back up to 6 runs when a spider failed that week,
+//   reading only that one file out of the run's large zip with HTTP range requests.
 // Callers must send x-loader-key matching private.loader_key (checked by the database; never stored in code).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 const CENSUS_ZCTA = 'https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2025_Gazetteer/2025_Gaz_zcta_national.zip';
 const ATP_LATEST = 'https://alltheplaces-data.openaddresses.io/runs/latest.json';
+const ATP_HISTORY = 'https://alltheplaces-data.openaddresses.io/runs/history.json';
+/** How many recent runs to look back through when the newest one is missing a chain. */
+const LOOK_BACK = 6;
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
@@ -117,12 +122,38 @@ async function listSpiders(match: string) {
 
 type Feature = { geometry?: { type: string; coordinates: [number, number] }; properties: Record<string, string | undefined> };
 
+/** The newest runs first: the latest, then earlier ones from the history (each with its download). */
+async function recentRuns(): Promise<{ run_id: string; output_url: string }[]> {
+  const latest = await latestRun();
+  const r = await fetch(ATP_HISTORY);
+  if (!r.ok) return [latest];
+  const all = (await r.json()) as { run_id: string; output_url?: string }[];
+  const older = all.filter((x): x is { run_id: string; output_url: string } => !!x.output_url && x.run_id < latest.run_id)
+    .sort((a, b) => (a.run_id < b.run_id ? 1 : -1));
+  return [latest, ...older].slice(0, LOOK_BACK);
+}
+
+/** The size of a spider's file in each recent run, from the zip directories only (nothing is downloaded). */
+async function probe(spider: string): Promise<{ run_id: string; output_url: string; bytes: number; entry?: Entry }[]> {
+  // All runs at once: each needs only a few small range requests.
+  return await Promise.all((await recentRuns()).map(async (run) => {
+    const entry = (await zipEntries(run.output_url)).find((e) => e.name.replace(/^.*\//, '') === `${spider}.geojson`);
+    return { ...run, bytes: entry?.comp ?? 0, entry };
+  }));
+}
+
+/** A spider's stores from the newest run that has any: some weeks a spider fails and its file is empty or missing. */
+async function spiderText(spider: string): Promise<{ run: { run_id: string }; text: string; skipped: string[] }> {
+  const runs = await probe(spider);
+  // An empty feature collection compresses to well under 200 bytes.
+  const pick = runs.find((r) => r.entry && r.bytes > 200);
+  if (!pick) throw new Error(`${spider}: no stores in the last ${LOOK_BACK} runs; kept the old list`);
+  const skipped = runs.slice(0, runs.indexOf(pick)).map((r) => r.run_id);
+  return { run: pick, text: await zipRead(pick.output_url, pick.entry!), skipped };
+}
+
 async function loadStores(brand: string, spider: string) {
-  const run = await latestRun();
-  const entry = (await zipEntries(run.output_url)).find((e) => e.name.replace(/^.*\//, '') === `${spider}.geojson`);
-  if (!entry) throw new Error(`no ${spider}.geojson in run ${run.run_id}`);
-  const text = await zipRead(run.output_url, entry);
-  if (!text.trim()) throw new Error(`${spider}: empty in run ${run.run_id}; kept the old list`);
+  const { run, text, skipped } = await spiderText(spider);
   const fc = JSON.parse(text) as { features: Feature[] };
   const rows = fc.features
     .filter((f) => f.geometry?.type === 'Point' && (f.properties['addr:country'] ?? 'US') === 'US')
@@ -149,7 +180,7 @@ async function loadStores(brand: string, spider: string) {
   }
   const { error } = await sb.from('chain_stores').delete().eq('brand_id', brand).neq('source_run', run.run_id);
   if (error) throw new Error(error.message);
-  return { brand, spider, run: run.run_id, stores: unique.length };
+  return { brand, spider, run: run.run_id, stores: unique.length, ...(skipped.length ? { skippedEmptyRuns: skipped } : {}) };
 }
 
 Deno.serve(async (req) => {
@@ -162,6 +193,7 @@ Deno.serve(async (req) => {
     if (job === 'zips') return json(await loadZips());
     if (job === 'list') return json(await listSpiders(q.get('match') ?? '^$'));
     if (job === 'stores') return json(await loadStores(q.get('brand')!, q.get('spider')!));
+    if (job === 'probe') return json((await probe(q.get('spider')!)).map(({ run_id, bytes }) => ({ run_id, bytes })));
     return json({ error: 'unknown job' }, 400);
   } catch (e) {
     return json({ error: String(e instanceof Error ? e.message : e) }, 500);
