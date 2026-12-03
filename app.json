@@ -42,6 +42,17 @@
         }
       ]
     ],
-    "scheme": "waypoint"
+    "scheme": "waypoint",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "f67238b0-ac6c-4ffa-a96d-b250c1e3d70a"
+      }
+    },
+    "owner": "goudaha"
   }
 }
