@@ -11,7 +11,8 @@ import type { Fix, LocationSource } from '../state/location';
 import type { Area, NearbySource, Place } from '../state/nearby';
 import { MemoryProfileStore, MemoryReportsStore, type Profile } from '../state/stores';
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }));
 
 const TUESDAY = '2026-12-08T12:00:00-05:00'; // Ross's day
 const ME: Profile = { zip: '20854', bracket: '65+', held: [] };
@@ -195,5 +196,58 @@ describe('Search near me', () => {
     await screen.findByText('Near 20854');
     await fireEvent.changeText(screen.getByLabelText('Search deals'), 'zzz');
     expect(screen.queryByRole('button', { name: /^Try \d+ miles/ })).toBeNull();
+  });
+});
+
+describe('Map', () => {
+  const toMap = async () => {
+    await screen.findByText(/Gaithersburg · /);
+    await fireEvent.press(radio('Map'));
+  };
+
+  it('shows the same stores as the list, as pins inside the distance ring', async () => {
+    await show();
+    const listed = ['Frederick', 'Gaithersburg', 'Rockville'].filter((c) => screen.queryByText(new RegExp(`${c} · `)));
+    await toMap();
+    expect(screen.getByLabelText('Map of 2 stores. The list shows the same deals.')).toBeTruthy();
+    expect(screen.getByTestId('distance-ring').props.radius).toBeCloseTo(10 * 1609.34);
+    const pins = screen.getAllByRole('button', { name: /^Ross Dress for Less, / }).map((p) => String(p.props.accessibilityLabel).split(', ')[1]).sort();
+    expect(pins).toEqual(listed);
+    expect(screen.queryByText('Reported working nearby')).toBeNull();
+  });
+
+  it('tapping a pin shows that store and its deal, and See deal opens it', async () => {
+    mockPush.mockClear();
+    await show();
+    await toMap();
+    expect(screen.getByText("Tap a pin to see that store's deals.")).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: /^Ross Dress for Less, Gaithersburg, \d+\.\d miles, 1 deal$/ }));
+    expect(screen.getByTestId('map-card')).toBeTruthy();
+    expect(screen.getByText('Not confirmed here yet. Ask before you pay.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: /^See deal: / }));
+    expect(mockPush).toHaveBeenCalledWith('/deal/ross-tuesday/ross:7');
+  });
+
+  it('a wider distance adds the farther store and widens the ring', async () => {
+    await show();
+    await toMap();
+    await fireEvent.press(radio('25 miles'));
+    expect(await screen.findByLabelText('Map of 3 stores. The list shows the same deals.')).toBeTruthy();
+    expect(screen.getByTestId('distance-ring').props.radius).toBeCloseTo(25 * 1609.34);
+  });
+
+  it('says that offers with no store are in the list', async () => {
+    await show();
+    await toMap();
+    expect(screen.getByText(/more offers have no store on the map .* Switch to List to see them\./)).toBeTruthy();
+    await fireEvent.press(radio('List'));
+    expect(screen.getByText('Nationwide offers')).toBeTruthy();
+  });
+
+  it('measures from the phone when Near me is on', async () => {
+    await show({ profile: { ...ME, nearMe: true }, location: new FakeLocation(AT_HOME) });
+    await screen.findByText('Near you (20854)');
+    await toMap();
+    expect(screen.getByTestId('distance-ring').props.center).toEqual({ latitude: 39.03, longitude: -77.21 });
   });
 });

@@ -3,7 +3,8 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { DealCard } from '../components/DealCard';
-import { PlaceBar } from '../components/PlaceBar';
+import { DealMap } from '../components/DealMap';
+import { PlaceBar, type DealView } from '../components/PlaceBar';
 import { Button, SectionHeading, Wordmark, s as ui } from '../components/ui';
 import { todaySections } from '../domain/today';
 import type { AgeBracket, Category, Membership } from '../domain/types';
@@ -170,7 +171,8 @@ function AreaNotice() {
 }
 
 function Deals() {
-  const { zip, bracket, held, reports, now, catalog, areaStatus, retryArea, miles } = useAppState();
+  const { zip, bracket, held, reports, now, catalog, areaStatus, retryArea, miles, origin } = useAppState();
+  const [view, setView] = useState<DealView>('list');
   const { listings, refresh: refreshListings } = useListings();
   const refresh = () => { refreshListings(); retryArea(); };
   const [category, setCategory] = useState<Category>('local');
@@ -187,7 +189,7 @@ function Deals() {
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ivory }}>
       <ScrollView testID="today-scroll" contentContainerStyle={st.content} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} />}>
         <Wordmark />
-        <PlaceBar />
+        <PlaceBar view={view} onView={setView} />
         <View style={st.pills}>
           {FILTERS.map((f) => (
             <Pill key={f.value} label={f.label} selected={category === f.value} onPress={() => setCategory(f.value)} />
@@ -205,14 +207,24 @@ function Deals() {
           </View>
         )}
 
-        {t.reportedWorking.length > 0 && <SectionHeading>Reported working nearby</SectionHeading>}
-        {t.reportedWorking.map((r) => <DealCard key={`${r.offer.id}-${r.store!.id}`} row={r} />)}
+        {view === 'map' && origin && (() => {
+          const nearby = [...t.reportedWorking, ...t.callToConfirm];
+          const onMap = nearby.filter((r) => r.store && r.miles != null).length;
+          return <DealMap rows={nearby} origin={origin} miles={miles} notOnMap={nearby.length - onMap + t.nationwide.length} />;
+        })()}
 
-        {t.callToConfirm.length > 0 && <SectionHeading>Not confirmed here yet</SectionHeading>}
-        {t.callToConfirm.map((r) => <DealCard key={`${r.offer.id}-${r.store!.id}`} row={r} />)}
+        {view === 'list' && (
+          <>
+            {t.reportedWorking.length > 0 && <SectionHeading>Reported working nearby</SectionHeading>}
+            {t.reportedWorking.map((r) => <DealCard key={`${r.offer.id}-${r.store!.id}`} row={r} />)}
 
-        {t.nationwide.length > 0 && <SectionHeading>Nationwide offers</SectionHeading>}
-        {t.nationwide.map((r) => <DealCard key={`${r.offer.id}-online`} row={r} />)}
+            {t.callToConfirm.length > 0 && <SectionHeading>Not confirmed here yet</SectionHeading>}
+            {t.callToConfirm.map((r) => <DealCard key={`${r.offer.id}-${r.store!.id}`} row={r} />)}
+
+            {t.nationwide.length > 0 && <SectionHeading>Nationwide offers</SectionHeading>}
+            {t.nationwide.map((r) => <DealCard key={`${r.offer.id}-online`} row={r} />)}
+          </>
+        )}
 
         {showEmpty && (
           <Button label="Add a deal you know about" variant="secondary" accessibilityHint="Coming in a later version" onPress={() => {}} />
