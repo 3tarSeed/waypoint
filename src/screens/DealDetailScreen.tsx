@@ -116,8 +116,11 @@ function CatalogDetail({ offerId, storeId }: { offerId: string; storeId: string 
 
         <View style={[st.chip, elig.kind === 'qualifies' ? st.chipGood : st.chipCheck]}>
           {elig.kind === 'qualifies' ? <CheckIcon color={colors.greenDark} size={18} /> : <InfoIcon color={colors.navy} size={18} />}
-          <Text style={[st.chipText, { color: elig.kind === 'qualifies' ? colors.greenDark : colors.navy }]}>{elig.label}</Text>
-          <Text style={[st.chipText, { color: colors.muted }]}>{`· Ages ${offer.minAge}+${offer.memberships.length ? ` · ${offer.memberships.join(', ')}` : ''}`}</Text>
+          {/* One line of text, so with very large type it wraps like a sentence instead of splitting into two blocks. */}
+          <Text style={[st.chipText, st.chipLine, { color: elig.kind === 'qualifies' ? colors.greenDark : colors.navy }]}>
+            {elig.label}
+            <Text style={{ color: colors.muted }}>{` · Ages ${offer.minAge}+${offer.memberships.length ? ` · ${offer.memberships.join(', ')}` : ''}`}</Text>
+          </Text>
         </View>
 
         <View style={st.card}>
@@ -185,10 +188,11 @@ const st = StyleSheet.create({
   ask: { gap: 8, backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 16, padding: 16 },
   askTitle: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 25, color: colors.navy },
   script: { fontFamily: fonts.body, fontSize: 19, lineHeight: 27, color: colors.navy, backgroundColor: colors.sand, borderRadius: 12, padding: 14 },
-  chip: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14 },
   chipGood: { backgroundColor: colors.greenTint },
   chipCheck: { backgroundColor: colors.sand },
   chipText: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 23 },
+  chipLine: { flexShrink: 1 },
   card: { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 16, padding: 18, gap: 14 },
   step: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   num: { minWidth: 30, minHeight: 30, paddingHorizontal: 6, borderRadius: 999, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },

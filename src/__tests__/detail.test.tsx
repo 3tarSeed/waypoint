@@ -31,7 +31,7 @@ describe('Deal detail', () => {
 
   it('confirmed: qualifies, evidence in words', async () => {
     await open('o-diner-lunch', 's-diner-rockville');
-    expect(screen.getByText('You qualify')).toBeTruthy();
+    expect(screen.getByText(/^You qualify · Ages \d+\+/)).toBeTruthy();
     expect(screen.getByText('Reported working at this location')).toBeTruthy();
     expect(screen.getByText('3 people said it worked here this month.')).toBeTruthy();
   });
