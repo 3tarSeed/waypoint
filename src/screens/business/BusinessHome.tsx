@@ -121,7 +121,7 @@ function SignIn({ auth }: { auth: BusinessAuth }) {
 
   return (
     <View style={st.card}>
-      <Text accessibilityRole="header" maxFontSizeMultiplier={2} style={st.h1}>List your senior discount</Text>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={2} style={st.h1}>List a discount for older customers</Text>
       <Text style={ui.body}>Free for businesses. Shoppers in the ZIP codes you serve see your deal in Waypoint.</Text>
       {!sent ? (
         <>

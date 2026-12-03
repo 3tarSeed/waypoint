@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import MapView, { Circle, Marker } from 'react-native-maps';
 import { useRouter } from 'expo-router';
@@ -72,6 +72,14 @@ export function DealMap({ rows, origin, miles, notOnMap, emptyText }: {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = pins.find((p) => p.id === selectedId) ?? null;
   const storeCount = pins.reduce((n, p) => n + p.stores.length, 0);
+  // Android draws a custom pin once, as a picture: let it redraw briefly after it appears or changes, or the
+  // letter and the selected colour never show. Then stop, so a crowded map stays smooth.
+  const [redraw, setRedraw] = useState(true);
+  useEffect(() => {
+    setRedraw(true);
+    const t = setTimeout(() => setRedraw(false), 800);
+    return () => clearTimeout(t);
+  }, [selectedId, pins]);
   // Show the whole distance ring, with a little room around it.
   const delta = ((2 * miles) / 69) * 1.15;
 
@@ -101,7 +109,7 @@ export function DealMap({ rows, origin, miles, notOnMap, emptyText }: {
             coordinate={{ latitude: p.lat, longitude: p.lng }}
             accessibilityLabel={pinLabel(p)}
             onPress={() => setSelectedId(p.id)}
-            tracksViewChanges={false}
+            tracksViewChanges={redraw}
           >
             <View style={[st.pin, p.id === selectedId && st.pinOn]}>
               <Text maxFontSizeMultiplier={1} style={[st.pinText, p.id === selectedId && { color: colors.ivory }]}>{pinText(p)}</Text>

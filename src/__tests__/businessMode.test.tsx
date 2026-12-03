@@ -94,7 +94,7 @@ describe('Business sign-in with an emailed code', () => {
 
   it('the screen walks from email to code to your listings', async () => {
     await mount(new SupabaseBusinessAuth(fakeSupabase().client));
-    expect(screen.getByText('List your senior discount')).toBeTruthy();
+    expect(screen.getByText('List a discount for older customers')).toBeTruthy();
     await signIn();
     expect(await screen.findByText('You have no listings yet.')).toBeTruthy();
   });
@@ -135,7 +135,7 @@ describe('Business sign-in with an emailed code', () => {
     await signIn();
     await screen.findByText('You have no listings yet.');
     await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
-    expect(await screen.findByText('List your senior discount')).toBeTruthy();
+    expect(await screen.findByText('List a discount for older customers')).toBeTruthy();
   });
 });
 
@@ -248,7 +248,7 @@ describe('Finding the business area', () => {
       </AppStateProvider>,
     );
     await act(async () => {});
-    await fireEvent.press(screen.getByRole('button', { name: 'Own a business? List your senior discount, free' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Own a business? List a discount for older customers, free' }));
     expect(mockPush).toHaveBeenCalledWith('/business');
   });
 });
@@ -352,7 +352,7 @@ describe('Review fixes', () => {
     const sb = fakeSupabase({ user: { id: 'owner-1', email: 'owner@bakery.test' } });
     const auth = new SupabaseBusinessAuth(sb.client);
     await mount(auth);
-    expect(screen.queryByText('List your senior discount')).toBeNull();
+    expect(screen.queryByText('List a discount for older customers')).toBeNull();
     expect(await screen.findByText('You have no listings yet.')).toBeTruthy();
   });
 

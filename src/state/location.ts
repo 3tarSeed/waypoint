@@ -21,7 +21,8 @@ export class DeviceLocation implements LocationSource {
       const perm = ask ? await Location.requestForegroundPermissionsAsync() : await Location.getForegroundPermissionsAsync();
       if (perm.status !== 'granted') return { ok: false, reason: 'denied' };
       // About 100 m is plenty; give up after 10 seconds and use the last known reading if there is one.
-      const pos = (await withTimeout(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), 10_000))
+      // No second Android prompt asking to turn on Google's location accuracy service: one question is enough.
+      const pos = (await withTimeout(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced, mayShowUserSettingsDialog: false }).catch(() => null), 10_000))
         ?? (await Location.getLastKnownPositionAsync({ maxAge: 30 * 60_000 }));
       if (!pos) return { ok: false, reason: 'unavailable' };
       return { ok: true, ...roundPoint(pos.coords.latitude, pos.coords.longitude) };

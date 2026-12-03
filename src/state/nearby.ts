@@ -19,7 +19,9 @@ export interface NearbySource {
 /** Store data arrives as the chain writes it ("BETHESDA", "Rockville"); show every city the same way. */
 export function cityName(c: string): string {
   if (c !== c.toUpperCase()) return c.trim();
-  return c.trim().toLowerCase().replace(/(^|[\s\-'.])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
+  return c.trim().toLowerCase().replace(/(^|[\s\-'.])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase())
+    // "MCLEAN" → "McLean", "MCKINNEY" → "McKinney"
+    .replace(/\bMc([a-z])/g, (_, b: string) => `Mc${b.toUpperCase()}`);
 }
 
 type StoreRow = { id: string; brand_id: string; street: string | null; city: string | null; state: string | null; zip: string | null; lat: number; lng: number; phone: string | null };

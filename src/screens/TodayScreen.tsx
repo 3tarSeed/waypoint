@@ -114,11 +114,11 @@ function ForBusinesses() {
   const router = useRouter();
   return (
     <Pressable
-      accessibilityRole="button" accessibilityLabel="Own a business? List your senior discount, free"
+      accessibilityRole="button" accessibilityLabel="Own a business? List a discount for older customers, free"
       onPress={() => router.push('/business')} style={st.business}
     >
       <Text maxFontSizeMultiplier={2} style={st.businessTitle}>Own a business?</Text>
-      <Text maxFontSizeMultiplier={2} style={st.linkText}>List your senior discount, free</Text>
+      <Text maxFontSizeMultiplier={2} style={st.linkText}>List a discount for older customers, free</Text>
     </Pressable>
   );
 }

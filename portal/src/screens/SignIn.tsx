@@ -15,7 +15,7 @@ export function SignIn({ onSignIn }: { onSignIn: (email: string) => Promise<void
   };
   return (
     <form className="card" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-      <h1>List your senior discount</h1>
+      <h1>List a discount for older customers</h1>
       <p>Free for businesses. Shoppers 50 and older in the ZIP codes you serve will see your deal in the Waypoint app.</p>
       <label htmlFor="email">Email</label>
       <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />

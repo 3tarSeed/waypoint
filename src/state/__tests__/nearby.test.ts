@@ -7,6 +7,8 @@ describe('Nearby stores from Supabase', () => {
     expect(cityName("COEUR D'ALENE")).toBe("Coeur D'Alene");
     expect(cityName('Rockville')).toBe('Rockville');
     expect(cityName('McLean')).toBe('McLean');
+    expect(cityName('MCLEAN')).toBe('McLean');
+    expect(cityName('MCKINNEY')).toBe('McKinney');
   });
 
   it('turns a store row into an app store, with a callable phone number or none', () => {
