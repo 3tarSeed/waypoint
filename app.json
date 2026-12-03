@@ -32,6 +32,12 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Waypoint uses your location only to find deals near you, while you use the app. It isn't saved or shared."
+        }
       ]
     ],
     "scheme": "waypoint"

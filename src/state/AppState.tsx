@@ -2,7 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { NEARBY_MILES } from '../../shared/listings/visibility';
 import type { Catalog } from '../domain/catalog';
 import type { AgeBracket, Membership, Report, Store } from '../domain/types';
-import { CatalogNearby, type Centre, type NearbySource } from './nearby';
+import { NoLocation, roundPoint, type LocationSource } from './location';
+import { CatalogNearby, type Centre, type NearbySource, type Place } from './nearby';
 import { BLANK_PROFILE, type NewReport, type Profile, type ProfileStore, type ReportsStore } from './stores';
 
 type AppStateValue = {
@@ -10,8 +11,22 @@ type AppStateValue = {
   ready: boolean;
   /** True until the shopper has given a ZIP and an age range. */
   needsSetup: boolean;
+  /** The shopper's ZIP code; with "Near me" on, the ZIP code nearest the phone. */
   zip: string;
   setZip(zip: string): void;
+  /** How far "nearby" reaches: 5, 10 (default) or 25 miles. */
+  miles: number;
+  setMiles(m: number): void;
+  /** True when results are measured from the phone's location rather than the ZIP. */
+  nearMe: boolean;
+  /** What happened the last time the phone's location was asked for. */
+  locationStatus: LocationStatus;
+  /** Asks for the phone's location (showing the phone's prompt if needed) and, if given, switches to it. */
+  useMyLocation(): Promise<LocationStatus>;
+  /** Back to measuring from the ZIP code. */
+  useZipInstead(): void;
+  /** The point distances are measured from, once known. */
+  origin: Centre | null;
   /** The shopper's age range ('65+' while not yet chosen, so a deal page opened from a link still reads sensibly). */
   bracket: AgeBracket;
   setBracket(b: AgeBracket): void;
@@ -29,6 +44,8 @@ type AppStateValue = {
 };
 
 export type AreaStatus = 'loading' | 'ready' | 'unknown' | 'error';
+export type LocationStatus = 'off' | 'asking' | 'on' | 'denied' | 'unavailable';
+export const MILE_CHOICES = [5, 10, 25] as const;
 
 const Ctx = createContext<AppStateValue | null>(null);
 
@@ -43,38 +60,51 @@ function useNow(fixed?: string) {
   return fixed ?? now;
 }
 
-/** Loads the ZIP's centre and the chains' stores within the nearby distance whenever the ZIP changes. */
-function useArea(zip: string, catalog: Catalog, source: NearbySource) {
-  const [area, setArea] = useState<{ zip: string; status: AreaStatus; centre: Centre | null; stores: Store[] }>(
-    { zip: '', status: 'loading', centre: null, stores: [] },
+const placeKey = (p: Place | null, miles: number) =>
+  !p ? '' : p.kind === 'zip' ? `zip:${p.zip}:${miles}` : `here:${p.lat},${p.lng}:${miles}`;
+
+/** Loads the place's centre, its ZIP and the chains' stores within the distance whenever the place or distance changes. */
+function useArea(place: Place | null, miles: number, catalog: Catalog, source: NearbySource) {
+  const key = placeKey(place, miles);
+  const [area, setArea] = useState<{ key: string; status: AreaStatus; centre: Centre | null; zip: string | null; stores: Store[] }>(
+    { key: '', status: 'loading', centre: null, zip: null, stores: [] },
   );
   const [attempt, setAttempt] = useState(0);
   const brandIds = useMemo(() => [...new Set(catalog.offers.filter((o) => !o.nationwide).map((o) => o.brandId))], [catalog]);
   useEffect(() => {
-    if (!/^\d{5}$/.test(zip)) return;
+    if (!place) return;
     let live = true;
-    setArea((a) => (a.zip === zip ? { ...a, status: a.status === 'ready' ? 'ready' : 'loading' } : { zip, status: 'loading', centre: null, stores: [] }));
-    source.load(zip, NEARBY_MILES, brandIds).then(
-      (r) => { if (live) setArea({ zip, status: r.centre ? 'ready' : 'unknown', centre: r.centre, stores: r.stores }); },
-      () => { if (live) setArea((a) => ({ ...a, zip, status: a.zip === zip && a.status === 'ready' ? 'ready' : 'error' })); },
+    setArea((a) => (a.key === key ? { ...a, status: a.status === 'ready' ? 'ready' : 'loading' } : { key, status: 'loading', centre: null, zip: null, stores: [] }));
+    source.load(place, miles, brandIds).then(
+      (r) => { if (live) setArea({ key, status: r.centre ? 'ready' : 'unknown', centre: r.centre, zip: r.zip, stores: r.stores }); },
+      () => { if (live) setArea((a) => ({ ...a, key, status: a.key === key && a.status === 'ready' ? 'ready' : 'error' })); },
     );
     return () => { live = false; };
-  }, [zip, source, brandIds, attempt]);
+    // `place` is captured through `key`, which changes whenever it does.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, source, brandIds, attempt]);
+  const current = area.key === key;
+  const zip = current ? area.zip : null;
   const merged = useMemo<Catalog>(() => {
-    if (area.zip !== zip || !area.centre) return catalog;
+    if (!current || !area.centre || !zip) return catalog;
     const known = new Set(catalog.stores.map((x) => x.id));
     return {
       ...catalog,
       stores: [...catalog.stores, ...area.stores.filter((x) => !known.has(x.id))],
+      // Distances are measured from the place's own point (the phone's, with "Near me" on).
       zipCentroids: { ...catalog.zipCentroids, [zip]: area.centre },
     };
-  }, [catalog, area, zip]);
+  }, [catalog, area, current, zip]);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
-  return { catalog: merged, status: area.zip === zip ? area.status : ('loading' as AreaStatus), retry };
+  return {
+    catalog: merged, zip, origin: current ? area.centre : null,
+    status: current ? area.status : ('loading' as AreaStatus), retry,
+  };
 }
 
-export function AppStateProvider({ children, catalog, profileStore, reportsStore, nearby, now: fixedNow }: {
-  children: React.ReactNode; catalog: Catalog; profileStore: ProfileStore; reportsStore: ReportsStore; nearby?: NearbySource; now?: string;
+export function AppStateProvider({ children, catalog, profileStore, reportsStore, nearby, location, now: fixedNow }: {
+  children: React.ReactNode; catalog: Catalog; profileStore: ProfileStore; reportsStore: ReportsStore;
+  nearby?: NearbySource; location?: LocationSource; now?: string;
 }) {
   const now = useNow(fixedNow);
   const [ready, setReady] = useState(false);
@@ -114,9 +144,48 @@ export function AppStateProvider({ children, catalog, profileStore, reportsStore
   }, [reportsStore]);
 
   const source = useMemo(() => nearby ?? new CatalogNearby(catalog), [nearby, catalog]);
-  const area = useArea(profile.zip ?? '', catalog, source);
+  const locator = useMemo(() => location ?? new NoLocation(), [location]);
+  const miles = profile.miles ?? NEARBY_MILES;
 
-  const setZip = useCallback((zip: string) => update((p) => ({ ...p, zip })), [update]);
+  // The phone's position lives only here, in memory: never saved, forgotten when the app closes.
+  const [here, setHere] = useState<Centre | null>(null);
+  const [locationStatus, setLocationStatus] = useState<LocationStatus>('off');
+  const askedAtStart = useRef(false);
+
+  const readLocation = useCallback(async (ask: boolean): Promise<LocationStatus> => {
+    setLocationStatus('asking');
+    const fix = await locator.current({ ask });
+    if (!fix.ok) { setLocationStatus(fix.reason); return fix.reason; }
+    setHere(roundPoint(fix.lat, fix.lng));
+    setLocationStatus('on');
+    return 'on';
+  }, [locator]);
+
+  // "Near me" was chosen before: read the position again (without a prompt) each time the app opens.
+  useEffect(() => {
+    if (!ready || !profile.nearMe || askedAtStart.current) return;
+    askedAtStart.current = true;
+    readLocation(false);
+  }, [ready, profile.nearMe, readLocation]);
+
+  const useMyLocation = useCallback(async () => {
+    askedAtStart.current = true; // this reading counts as the one for this time the app is open
+    const r = await readLocation(true);
+    if (r === 'on') update((p) => ({ ...p, nearMe: true }));
+    return r;
+  }, [readLocation, update]);
+  const useZipInstead = useCallback(() => { setLocationStatus('off'); update(({ nearMe: _, ...p }) => p); }, [update]);
+  const setMiles = useCallback((m: number) => update((p) => ({ ...p, miles: m })), [update]);
+
+  const nearMe = !!profile.nearMe && locationStatus === 'on' && !!here;
+  const place = useMemo<Place | null>(() => {
+    if (nearMe && here) return { kind: 'here', lat: here.lat, lng: here.lng };
+    return profile.zip && /^\d{5}$/.test(profile.zip) ? { kind: 'zip', zip: profile.zip } : null;
+  }, [nearMe, here, profile.zip]);
+  const area = useArea(place, miles, catalog, source);
+
+  // Typing a ZIP code switches back from "Near me".
+  const setZip = useCallback((zip: string) => update(({ nearMe: _, ...p }) => ({ ...p, zip })), [update]);
   const setBracket = useCallback((bracket: AgeBracket) => update((p) => ({ ...p, bracket })), [update]);
   const toggleMembership = useCallback(
     (m: Membership) => update((p) => ({ ...p, held: p.held.includes(m) ? p.held.filter((x) => x !== m) : [...p.held, m] })),
@@ -125,10 +194,19 @@ export function AppStateProvider({ children, catalog, profileStore, reportsStore
 
   const value = useMemo(() => ({
     ready, needsSetup: !profile.zip || !profile.bracket,
-    zip: profile.zip ?? '', setZip, bracket: profile.bracket ?? '65+', setBracket, held: profile.held, toggleMembership,
+    zip: (nearMe ? area.zip : null) ?? profile.zip ?? '', setZip, miles, setMiles, nearMe, locationStatus, useMyLocation, useZipInstead,
+    origin: area.origin,
+    bracket: profile.bracket ?? '65+', setBracket, held: profile.held, toggleMembership,
     reports, addReport, undoReport, now, catalog: area.catalog, areaStatus: area.status, retryArea: area.retry,
-  }), [ready, profile, setZip, setBracket, toggleMembership, reports, addReport, undoReport, now, area]);
+  }), [ready, profile, setZip, miles, setMiles, nearMe, locationStatus, useMyLocation, useZipInstead, setBracket, toggleMembership,
+    reports, addReport, undoReport, now, area]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+/** For providers that may sit outside the app state (e.g. in tests): the area's point and distance, if known. */
+export function useAreaOrigin(): { origin: Centre | null; miles: number } | null {
+  const v = useContext(Ctx);
+  return v ? { origin: v.origin, miles: v.miles } : null;
 }
 
 export function useAppState(): AppStateValue {

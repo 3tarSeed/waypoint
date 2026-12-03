@@ -17,30 +17,49 @@ describe('Nearby stores from Supabase', () => {
     expect(rowToStore({ ...row, phone: null, city: null, street: null }).phone).toBe('');
   });
 
-  function fakeClient(centre: { lat: number; lng: number } | null, rows: unknown[] = [], fail = false) {
+  const ROW = { id: 'kohls:1', brand_id: 'kohls', street: '1 A St', city: 'X', state: 'MD', zip: '20850', lat: 39, lng: -77, phone: null };
+  function fakeClient(centre: { lat: number; lng: number } | null, opts: { rows?: unknown[]; fail?: boolean; nearestZip?: string | null } = {}) {
     const calls: unknown[] = [];
     return {
       calls,
-      from: (t: string) => ({ select: () => ({ eq: (_c: string, v: string) => ({ maybeSingle: async () => { calls.push([t, v]); return { data: centre, error: fail ? new Error('down') : null }; } }) }) }),
-      rpc: async (fn: string, args: Record<string, unknown>) => { calls.push([fn, args]); return { data: rows as never, error: null }; },
+      from: (t: string) => ({ select: () => ({ eq: (_c: string, v: string) => ({ maybeSingle: async () => { calls.push([t, v]); return { data: centre, error: opts.fail ? new Error('down') : null }; } }) }) }),
+      rpc: async (fn: string, args: Record<string, unknown>) => {
+        calls.push([fn, args]);
+        return { data: (fn === 'nearest_zip' ? opts.nearestZip ?? null : opts.rows ?? []) as never, error: null };
+      },
     };
   }
 
-  it('looks up the ZIP, then the stores within the distance for the chains asked for', async () => {
-    const c = fakeClient({ lat: 39, lng: -77 }, [{ id: 'kohls:1', brand_id: 'kohls', street: '1 A St', city: 'X', state: 'MD', zip: '20850', lat: 39, lng: -77, phone: null }]);
-    const area = await new SupabaseNearby(c).load('20854', 10, ['kohls']);
-    expect(c.calls).toEqual([['zip_centroids', '20854'], ['stores_near', { p_zip: '20854', p_miles: 10, p_brands: ['kohls'] }]]);
-    expect(area.centre).toEqual({ lat: 39, lng: -77 });
+  it('from a ZIP: looks up its centre, then the stores within the distance for the chains asked for', async () => {
+    const c = fakeClient({ lat: 39, lng: -77 }, { rows: [ROW] });
+    const area = await new SupabaseNearby(c).load({ kind: 'zip', zip: '20854' }, 10, ['kohls']);
+    expect(c.calls).toEqual([['zip_centroids', '20854'], ['stores_near_point', { p_lat: 39, p_lng: -77, p_miles: 10, p_brands: ['kohls'] }]]);
+    expect(area).toMatchObject({ centre: { lat: 39, lng: -77 }, zip: '20854' });
     expect(area.stores.map((s) => s.id)).toEqual(['kohls:1']);
+  });
+
+  it('from the phone: names the nearest ZIP and measures from the phone, sending only the given point', async () => {
+    const c = fakeClient(null, { rows: [ROW], nearestZip: '20854' });
+    const area = await new SupabaseNearby(c).load({ kind: 'here', lat: 39.03, lng: -77.21 }, 25, ['kohls']);
+    expect(c.calls).toEqual([
+      ['nearest_zip', { p_lat: 39.03, p_lng: -77.21 }],
+      ['stores_near_point', { p_lat: 39.03, p_lng: -77.21, p_miles: 25, p_brands: ['kohls'] }],
+    ]);
+    expect(area).toMatchObject({ centre: { lat: 39.03, lng: -77.21 }, zip: '20854' });
+  });
+
+  it('far from any US ZIP code, the phone finds nothing', async () => {
+    const c = fakeClient(null, { nearestZip: null });
+    expect(await new SupabaseNearby(c).load({ kind: 'here', lat: 51.5, lng: -0.12 }, 10, ['kohls'])).toEqual({ centre: null, zip: null, stores: [] });
   });
 
   it('a ZIP that does not exist has no centre and no stores, without asking for stores', async () => {
     const c = fakeClient(null);
-    expect(await new SupabaseNearby(c).load('00000', 10, ['kohls'])).toEqual({ centre: null, stores: [] });
+    expect(await new SupabaseNearby(c).load({ kind: 'zip', zip: '00000' }, 10, ['kohls'])).toEqual({ centre: null, zip: null, stores: [] });
     expect(c.calls).toHaveLength(1);
   });
 
   it('a failed lookup is an error, not "no such ZIP"', async () => {
-    await expect(new SupabaseNearby(fakeClient(null, [], true)).load('20854', 10, ['kohls'])).rejects.toThrow('down');
+    await expect(new SupabaseNearby(fakeClient(null, { fail: true })).load({ kind: 'zip', zip: '20854' }, 10, ['kohls'])).rejects.toThrow('down');
   });
 });

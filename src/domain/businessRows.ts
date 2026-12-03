@@ -32,7 +32,7 @@ export function businessRows(listings: PublicListing[], ctx: DealContext): DealR
   for (const l of listings) {
     const place = placeOf(l, ctx.catalog.zipCentroids);
     const centroids = place ? { ...ctx.catalog.zipCentroids, [l.zip]: place } : ctx.catalog.zipCentroids;
-    const v = visibleToZip(l, ctx.zip, centroids);
+    const v = visibleToZip(l, ctx.zip, centroids, ctx.radiusMiles);
     if (!v.visible) continue;
     const offer = businessOffer(l);
     const elig = eligibility(offer, ctx.bracket, ctx.held);

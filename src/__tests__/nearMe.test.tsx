@@ -1,0 +1,164 @@
+import React from 'react';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import type { PublicListing } from '../../shared/listings/types';
+import { NATIONWIDE_CATALOG } from '../data/nationwide';
+import type { Store } from '../domain/types';
+import { TodayScreen } from '../screens/TodayScreen';
+import { AppStateProvider } from '../state/AppState';
+import { ListingsSourceProvider } from '../state/ListingsSource';
+import type { Fix, LocationSource } from '../state/location';
+import type { Area, NearbySource, Place } from '../state/nearby';
+import { MemoryProfileStore, MemoryReportsStore, type Profile } from '../state/stores';
+
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
+
+const TUESDAY = '2026-12-08T12:00:00-05:00'; // Ross's day
+const ME: Profile = { zip: '20854', bracket: '65+', held: [] };
+const POTOMAC = { lat: 39.032, lng: -77.211 };
+
+const ross = (id: string, city: string, lat: number): Store =>
+  ({ id, brandId: 'ross', address: '1 Sample St', city, state: 'MD', zip: '', lat, lng: POTOMAC.lng, phone: '' });
+// About 4, 7 and 18 miles north of Potomac.
+const STORES = [ross('ross:4', 'Rockville', POTOMAC.lat + 0.058), ross('ross:7', 'Gaithersburg', POTOMAC.lat + 0.1), ross('ross:18', 'Frederick', POTOMAC.lat + 0.26)];
+
+/** Stands in for Supabase: every place is in 20854, and the same stores come back (the app applies the distance). */
+class FakeNearby implements NearbySource {
+  calls: { place: Place; miles: number }[] = [];
+  async load(place: Place, miles: number): Promise<Area> {
+    this.calls.push({ place, miles });
+    const centre = place.kind === 'here' ? { lat: place.lat, lng: place.lng } : POTOMAC;
+    return { centre, zip: '20854', stores: STORES };
+  }
+}
+
+class FakeLocation implements LocationSource {
+  asked: boolean[] = [];
+  constructor(public answer: Fix) {}
+  async current({ ask }: { ask: boolean }): Promise<Fix> {
+    this.asked.push(ask);
+    return this.answer;
+  }
+}
+
+const AT_HOME: Fix = { ok: true, lat: 39.034567, lng: -77.212345 };
+
+async function show(opts: { profile?: Profile; location?: LocationSource; nearby?: FakeNearby; repo?: ReturnType<typeof listingsRepo> } = {}) {
+  const profileStore = new MemoryProfileStore(opts.profile ?? ME);
+  const nearby = opts.nearby ?? new FakeNearby();
+  const repo = opts.repo ?? listingsRepo();
+  await render(
+    <AppStateProvider catalog={NATIONWIDE_CATALOG} profileStore={profileStore} reportsStore={new MemoryReportsStore()} nearby={nearby} location={opts.location} now={TUESDAY}>
+      <ListingsSourceProvider repo={repo}><TodayScreen /></ListingsSourceProvider>
+    </AppStateProvider>,
+  );
+  return { profileStore, nearby, repo };
+}
+
+function listingsRepo() {
+  return {
+    liveListings: jest.fn(async (): Promise<PublicListing[]> => []),
+    listingsNear: jest.fn(async (_lat: number, _lng: number, _miles: number): Promise<PublicListing[]> => []),
+  };
+}
+
+const radio = (name: string) => screen.getByRole('radio', { name });
+
+describe('Distance: within 5, 10 or 25 miles', () => {
+  it('starts at 10 miles: the 7-mile store shows, the 18-mile store does not', async () => {
+    await show();
+    expect(await screen.findByText(/Gaithersburg · /)).toBeTruthy();
+    expect(radio('10 miles').props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.queryByText(/Frederick · /)).toBeNull();
+  });
+
+  it('25 miles reaches the farther store, asks for stores that far, and is remembered', async () => {
+    const { nearby, profileStore } = await show();
+    await screen.findByText(/Gaithersburg · /);
+    await fireEvent.press(radio('25 miles'));
+    expect(await screen.findByText(/Frederick · /)).toBeTruthy();
+    expect(nearby.calls.at(-1)).toEqual({ place: { kind: 'zip', zip: '20854' }, miles: 25 });
+    expect(profileStore.current().miles).toBe(25);
+  });
+
+  it('5 miles keeps only the closest store', async () => {
+    await show({ profile: { ...ME, miles: 5 } });
+    expect(await screen.findByText(/Rockville · /)).toBeTruthy();
+    expect(radio('5 miles').props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.queryByText(/Gaithersburg · /)).toBeNull();
+  });
+
+  it("asks only for the businesses near the shopper's place, again when the distance changes", async () => {
+    const { repo } = await show();
+    await screen.findByText(/Gaithersburg · /);
+    expect(repo.listingsNear).toHaveBeenCalledWith(POTOMAC.lat, POTOMAC.lng, 10);
+    await fireEvent.press(radio('25 miles'));
+    await screen.findByText(/Frederick · /);
+    expect(repo.listingsNear).toHaveBeenLastCalledWith(POTOMAC.lat, POTOMAC.lng, 25);
+    expect(repo.liveListings).not.toHaveBeenCalled();
+  });
+});
+
+describe('Use my location', () => {
+  it('explains first, then uses the phone, rounded to about half a mile, and never saves the position', async () => {
+    const location = new FakeLocation(AT_HOME);
+    const { nearby, profileStore } = await show({ location });
+    await screen.findByText('Near 20854');
+    await fireEvent.press(screen.getByRole('button', { name: 'Use my location' }));
+    expect(screen.getByText(/only to find deals near you/)).toBeTruthy();
+    expect(location.asked).toEqual([]); // nothing asked until they continue
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText('Near you (20854)')).toBeTruthy();
+    expect(location.asked).toEqual([true]);
+    expect(nearby.calls.at(-1)).toEqual({ place: { kind: 'here', lat: 39.03, lng: -77.21 }, miles: 10 });
+    expect(profileStore.current().nearMe).toBe(true);
+    expect(JSON.stringify(profileStore.current())).not.toMatch(/39\.0|77\.2/);
+  });
+
+  it('"Not now" asks nothing and changes nothing', async () => {
+    const location = new FakeLocation(AT_HOME);
+    await show({ location });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Use my location' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Not now' }));
+    expect(location.asked).toEqual([]);
+    expect(screen.getByText('Near 20854')).toBeTruthy();
+  });
+
+  it('when the shopper says no, the ZIP keeps working and the app says how to turn it on', async () => {
+    const location = new FakeLocation({ ok: false, reason: 'denied' });
+    const { nearby, profileStore } = await show({ location });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Use my location' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText(/allow location for Waypoint in your phone's Settings/)).toBeTruthy();
+    expect(screen.getByText('Near 20854')).toBeTruthy();
+    expect(screen.getByText(/Gaithersburg · /)).toBeTruthy();
+    expect(nearby.calls.every((c) => c.place.kind === 'zip')).toBe(true);
+    expect(profileStore.current().nearMe).toBeUndefined();
+  });
+
+  it('when the phone cannot find itself, it says so and keeps the ZIP', async () => {
+    await show({ location: new FakeLocation({ ok: false, reason: 'unavailable' }) });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Use my location' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText(/couldn't find your location just now/)).toBeTruthy();
+  });
+
+  it('next time the app opens, it reads the position again without a prompt', async () => {
+    const location = new FakeLocation(AT_HOME);
+    await show({ profile: { ...ME, nearMe: true }, location });
+    expect(await screen.findByText('Near you (20854)')).toBeTruthy();
+    expect(location.asked).toEqual([false]);
+  });
+
+  it('if permission was taken away since, it quietly falls back to the ZIP', async () => {
+    await show({ profile: { ...ME, nearMe: true }, location: new FakeLocation({ ok: false, reason: 'denied' }) });
+    expect(await screen.findByText('Near 20854')).toBeTruthy();
+    expect(await screen.findByText(/Gaithersburg · /)).toBeTruthy();
+  });
+
+  it('"Use my ZIP code instead" goes back to the ZIP and forgets the choice', async () => {
+    const { profileStore } = await show({ profile: { ...ME, nearMe: true }, location: new FakeLocation(AT_HOME) });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Use my ZIP code instead' }));
+    expect(await screen.findByText('Near 20854')).toBeTruthy();
+    expect(profileStore.current().nearMe).toBeUndefined();
+  });
+});

@@ -109,7 +109,7 @@ describe('large-text hierarchy', () => {
 describe('ZIP line at large text', () => {
   it('the ZIP text can wrap instead of running off screen', async () => {
     await wrap(<TodayScreen />);
-    const t = screen.getByText('Within 10 miles of 20854');
+    const t = screen.getByText('Near 20854');
     const style = Object.assign({}, ...[t.props.style].flat(Infinity as 1).filter(Boolean));
     expect(style.flexShrink).toBe(1);
   });

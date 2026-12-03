@@ -33,14 +33,14 @@ describe('Launch-ready shopper app', () => {
     await fireEvent.press(screen.getByRole('button', { name: '60–64' }));
     await fireEvent.press(screen.getByRole('switch', { name: 'AARP member' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Show my deals' }));
-    expect(await screen.findByText('Within 10 miles of 20854')).toBeTruthy();
+    expect(await screen.findByText('Near 20854')).toBeTruthy();
     expect(screen.getByText('Your details: 60–64 · AARP')).toBeTruthy();
     expect(store.current()).toEqual({ zip: '20854', bracket: '60-64', held: ['AARP'] });
   });
 
   it('a returning shopper goes straight to their deals', async () => {
     await launch(new MemoryProfileStore({ zip: '20850', bracket: '65+', held: [] }));
-    expect(await screen.findByText('Within 10 miles of 20850')).toBeTruthy();
+    expect(await screen.findByText('Near 20850')).toBeTruthy();
     expect(screen.queryByText('Find discounts you can use today')).toBeNull();
   });
 

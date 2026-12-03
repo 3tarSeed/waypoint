@@ -1,22 +1,31 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { ListingRepo } from '../../shared/listings/repo';
 import type { PublicListing } from '../../shared/listings/types';
+import { useAreaOrigin } from './AppState';
+
+type Repo = Pick<ListingRepo, 'liveListings'> & { listingsNear?(lat: number, lng: number, miles: number): Promise<PublicListing[]> };
 
 type Value = { listings: PublicListing[]; refresh(): Promise<void> };
 const Ctx = createContext<Value>({ listings: [], refresh: async () => {} });
 
 const POLL_MS = 30000;
 
-/** Loads live business listings on open, on refresh (pull down), and every 30 seconds. */
-export function ListingsSourceProvider({ repo, children }: { repo: Pick<ListingRepo, 'liveListings'>; children: React.ReactNode }) {
+/**
+ * Loads live business listings on open, on refresh (pull down), every 30 seconds, and when the shopper's place or
+ * distance changes. With Supabase, only the listings near the place are fetched.
+ */
+export function ListingsSourceProvider({ repo, children }: { repo: Repo; children: React.ReactNode }) {
   const [listings, setListings] = useState<PublicListing[]>([]);
+  const area = useAreaOrigin();
+  const lat = area?.origin?.lat, lng = area?.origin?.lng, miles = area?.miles ?? 10, outside = area === null;
   const refresh = useCallback(async () => {
     try {
-      setListings(await repo.liveListings());
+      if (repo.listingsNear && lat != null && lng != null) setListings(await repo.listingsNear(lat, lng, miles));
+      else if (!repo.listingsNear || outside) setListings(await repo.liveListings());
     } catch {
       // Keep showing the last good list if the backend can't be reached.
     }
-  }, [repo]);
+  }, [repo, lat, lng, miles, outside]);
   useEffect(() => {
     refresh();
     const t = setInterval(refresh, POLL_MS);

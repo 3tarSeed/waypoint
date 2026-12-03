@@ -7,7 +7,7 @@ import { DealDetailScreen } from '../screens/DealDetailScreen';
 import { TodayScreen } from '../screens/TodayScreen';
 import { AppStateProvider } from '../state/AppState';
 import { ListingsSourceProvider } from '../state/ListingsSource';
-import type { Area, NearbySource } from '../state/nearby';
+import type { Area, NearbySource, Place } from '../state/nearby';
 import { MemoryProfileStore, MemoryReportsStore, type Profile } from '../state/stores';
 import type { Store } from '../domain/types';
 
@@ -21,22 +21,23 @@ const ME: Profile = { zip: '20854', bracket: '65+', held: [] };
 const store = (id: string, brandId: string, address: string, city: string, lat: number, lng: number, phone = ''): Store =>
   ({ id, brandId, address, city, state: 'MD', zip: '', lat, lng, phone });
 const NEAR_20854: Area = {
-  centre: { lat: 39.032, lng: -77.211 },
+  centre: { lat: 39.032, lng: -77.211 }, zip: '20854',
   stores: [
     store('amc:1', 'amc', '7101 Democracy Blvd', 'Bethesda', 39.025, -77.147),
     store('ross:1', 'ross', '12270 Rockville Pike', 'Rockville', 39.058, -77.121, '+13015550100'),
     store('kohls:1', 'kohls', '9871 Washingtonian Blvd', 'Gaithersburg', 39.117, -77.198),
   ],
 };
-const NEAR_21201: Area = { centre: { lat: 39.295, lng: -76.622 }, stores: [store('dennys:1', 'dennys', '1 Sample St', 'Baltimore', 39.3, -76.62)] };
+const NEAR_21201: Area = { centre: { lat: 39.295, lng: -76.622 }, zip: '21201', stores: [store('dennys:1', 'dennys', '1 Sample St', 'Baltimore', 39.3, -76.62)] };
 
 class FakeNearby implements NearbySource {
   calls: { zip: string; miles: number; brandIds: string[] }[] = [];
   fail = false;
-  async load(zip: string, miles: number, brandIds: string[]): Promise<Area> {
+  async load(place: Place, miles: number, brandIds: string[]): Promise<Area> {
+    const zip = place.kind === 'zip' ? place.zip : 'here';
     this.calls.push({ zip, miles, brandIds });
     if (this.fail) throw new Error('offline');
-    return zip === '20854' ? NEAR_20854 : zip === '21201' ? NEAR_21201 : { centre: null, stores: [] };
+    return zip === '20854' ? NEAR_20854 : zip === '21201' ? NEAR_21201 : { centre: null, zip: null, stores: [] };
   }
 }
 

@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { NEARBY_MILES } from '../../shared/listings/visibility';
 import { DealCard } from '../components/DealCard';
-import { PinIcon } from '../components/Icons';
+import { PlaceBar } from '../components/PlaceBar';
 import { Button, SectionHeading, Wordmark, s as ui } from '../components/ui';
 import { todaySections } from '../domain/today';
 import type { AgeBracket, Category, Membership } from '../domain/types';
@@ -30,46 +29,6 @@ function Pill({ label, selected, onPress }: { label: string; selected: boolean; 
     <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={[st.pill, selected && st.pillOn]}>
       <Text style={[st.pillText, selected && { color: colors.ivory }]}>{label}</Text>
     </Pressable>
-  );
-}
-
-function ZipBar() {
-  const { zip, setZip } = useAppState();
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(zip);
-  if (editing) {
-    return (
-      <View style={st.zipRow}>
-        <TextInput
-          accessibilityLabel="ZIP code"
-          value={draft}
-          onChangeText={(t) => setDraft(t.replace(/\D/g, '').slice(0, 5))}
-          keyboardType="number-pad"
-          maxLength={5}
-          style={st.zipInput}
-        />
-        <Button
-          label="Done"
-          disabled={draft.length !== 5}
-          onPress={() => {
-            setZip(draft);
-            setEditing(false);
-          }}
-          style={{ flexGrow: 0 }}
-        />
-      </View>
-    );
-  }
-  return (
-    <View style={st.zipRow}>
-      <View style={st.zipLabel}>
-        <PinIcon />
-        <Text style={st.zipText}>{`Within ${NEARBY_MILES} miles of ${zip}`}</Text>
-      </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Change ZIP" onPress={() => { setDraft(zip); setEditing(true); }} style={st.linkBtn}>
-        <Text style={st.linkText}>Change</Text>
-      </Pressable>
-    </View>
   );
 }
 
@@ -187,7 +146,7 @@ export function TodayScreen() {
 
 /** Says when the shopper's area isn't ready: a ZIP that doesn't exist, stores still loading, or a failed load. */
 function AreaNotice() {
-  const { zip, areaStatus, retryArea } = useAppState();
+  const { zip, areaStatus, retryArea, nearMe } = useAppState();
   if (areaStatus === 'ready') return null;
   if (areaStatus === 'loading') {
     return (
@@ -200,7 +159,7 @@ function AreaNotice() {
   return (
     <View style={st.notice}>
       <Text accessibilityRole="header" maxFontSizeMultiplier={2} style={st.noticeTitle}>
-        {areaStatus === 'unknown' ? `We couldn't find ZIP code ${zip}.` : "We couldn't load stores near you."}
+        {areaStatus === 'unknown' ? (nearMe ? "We couldn't find a US ZIP code near you." : `We couldn't find ZIP code ${zip}.`) : "We couldn't load stores near you."}
       </Text>
       <Text style={ui.body}>
         {areaStatus === 'unknown' ? 'Check the number and tap Change above. Nationwide offers are still shown below.' : 'Check your internet connection and try again. Nationwide offers are still shown below.'}
@@ -211,11 +170,11 @@ function AreaNotice() {
 }
 
 function Deals() {
-  const { zip, bracket, held, reports, now, catalog, areaStatus, retryArea } = useAppState();
+  const { zip, bracket, held, reports, now, catalog, areaStatus, retryArea, miles } = useAppState();
   const { listings, refresh: refreshListings } = useListings();
   const refresh = () => { refreshListings(); retryArea(); };
   const [category, setCategory] = useState<Category>('local');
-  const t = todaySections({ catalog, zip, bracket, held, reports, now, category, listings });
+  const t = todaySections({ catalog, zip, bracket, held, reports, now, category, listings, radiusMiles: miles });
   const noneNearby = t.reportedWorking.length === 0 && t.callToConfirm.length === 0;
   const showEmpty = category === 'local' && !t.hasConfirmedNearby && areaStatus === 'ready';
   const emptyText = !noneNearby
@@ -228,7 +187,7 @@ function Deals() {
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ivory }}>
       <ScrollView testID="today-scroll" contentContainerStyle={st.content} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} />}>
         <Wordmark />
-        <ZipBar />
+        <PlaceBar />
         <View style={st.pills}>
           {FILTERS.map((f) => (
             <Pill key={f.value} label={f.label} selected={category === f.value} onPress={() => setCategory(f.value)} />

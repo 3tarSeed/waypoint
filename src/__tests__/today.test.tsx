@@ -24,7 +24,7 @@ beforeEach(() => mockPush.mockClear());
 describe('Today', () => {
   it('splits 20854 into the three sections and hides the disputed cinema', async () => {
     await renderToday();
-    expect(screen.getByText('Within 10 miles of 20854')).toBeTruthy();
+    expect(screen.getByText('Near 20854')).toBeTruthy();
     expect(screen.getByText('Reported working nearby')).toBeTruthy();
     expect(screen.getByText('Not confirmed here yet')).toBeTruthy();
     expect(screen.queryByText(/Call/)).toBeNull();
@@ -51,7 +51,7 @@ describe('Today', () => {
   it('shows the honest empty state for 59001 with offers before Add a deal', async () => {
     await renderToday();
     await changeZip('59001');
-    expect(screen.getByText('Within 10 miles of 59001')).toBeTruthy();
+    expect(screen.getByText('Near 59001')).toBeTruthy();
     expect(screen.getByText("We haven't confirmed any nearby deals yet.")).toBeTruthy();
     expect(screen.getByText('Nationwide offers')).toBeTruthy();
     const inOrder = screen.getAllByText(/Prairie Pancake House|Add a deal you know about/).map((n) => String(n.props.children));

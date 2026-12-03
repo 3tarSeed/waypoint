@@ -1,7 +1,8 @@
 import type { AgeBracket, Membership, Report } from '../domain/types';
 
 /** What the shopper told us about themselves. Kept on their phone only. */
-export type Profile = { zip: string | null; bracket: AgeBracket | null; held: Membership[] };
+/** Saved on the phone. `nearMe` is only the choice to use the phone's location; the position itself is never saved. */
+export type Profile = { zip: string | null; bracket: AgeBracket | null; held: Membership[]; miles?: number; nearMe?: boolean };
 export const BLANK_PROFILE: Profile = { zip: null, bracket: null, held: [] };
 
 export interface ProfileStore {
@@ -50,7 +51,11 @@ export class DeviceProfileStore implements ProfileStore {
       const raw = globalThis.localStorage?.getItem(KEY);
       if (!raw) return BLANK_PROFILE;
       const p = JSON.parse(raw) as Partial<Profile>;
-      return { zip: p.zip ?? null, bracket: p.bracket ?? null, held: Array.isArray(p.held) ? p.held : [] };
+      return {
+        zip: p.zip ?? null, bracket: p.bracket ?? null, held: Array.isArray(p.held) ? p.held : [],
+        ...([5, 10, 25].includes(p.miles as number) ? { miles: p.miles } : {}),
+        ...(p.nearMe === true ? { nearMe: true } : {}),
+      };
     } catch {
       return BLANK_PROFILE;
     }

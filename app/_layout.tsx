@@ -10,6 +10,7 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../shared/listings/supab
 import { NATIONWIDE_CATALOG } from '../src/data/nationwide';
 import { shopperSupabase } from '../src/lib/supabase';
 import { AppStateProvider } from '../src/state/AppState';
+import { DeviceLocation } from '../src/state/location';
 import { SupabaseNearby } from '../src/state/nearby';
 import { DeviceProfileStore } from '../src/state/stores';
 import { SupabaseReportsStore } from '../src/state/supabaseReports';
@@ -29,12 +30,14 @@ const profileStore = new DeviceProfileStore();
 const reportsStore = new SupabaseReportsStore(shopperSupabase);
 // Every US ZIP code and the chains' stores near it.
 const nearby = new SupabaseNearby(shopperSupabase as never);
+// The phone's location, only when the shopper taps "Use my location".
+const location = new DeviceLocation();
 
 export default function RootLayout() {
   const [loaded] = useFonts({ AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold, SourceSerif4_600SemiBold });
   if (!loaded) return null;
   return (
-    <AppStateProvider catalog={NATIONWIDE_CATALOG} profileStore={profileStore} reportsStore={reportsStore} nearby={nearby}>
+    <AppStateProvider catalog={NATIONWIDE_CATALOG} profileStore={profileStore} reportsStore={reportsStore} nearby={nearby} location={location}>
       <ListingsSourceProvider repo={listingsRepo}>
         <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ivory } }} />
