@@ -40,6 +40,14 @@
         {
           "locationWhenInUsePermission": "Waypoint uses your location only to find deals near you, while you use the app. It isn't saved or shared."
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "# WorkManager (pulled in by a library) opens its Room database by class name. The stricter code shrinker in\n# newer Android build tools removes or renames it, and the app closes at start. Keep them whole.\n-keep class androidx.work.** { *; }\n-keep class * extends androidx.room.RoomDatabase { *; }"
+          }
+        }
       ]
     ],
     "scheme": "waypoint",
