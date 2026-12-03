@@ -33,7 +33,7 @@ export class MemoryReportsStore implements ReportsStore {
   constructor(seed: Report[] = [], private now: () => string = () => new Date().toISOString()) {
     this.rows = seed.map((r, i) => ({ ...r, id: `seed-${i}` }));
   }
-  async load(): Promise<Report[]> { return this.rows.map(({ id: _id, ...r }) => r); }
+  async load(): Promise<Report[]> { return this.rows.map((r) => ({ ...r })); }
   async add(r: NewReport) {
     const id = `r-${++this.seq}`;
     this.rows.push({ ...r, id, userId: 'me', at: this.now(), trusted: false });

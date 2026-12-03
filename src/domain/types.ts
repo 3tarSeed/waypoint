@@ -61,4 +61,6 @@ export interface Report {
   reason?: ReportReason;
   at: string;
   trusted: boolean;
+  /** The saved row's id, when it came from the shared store. */
+  id?: string;
 }

@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState as PhoneApp } from 'react-native';
 import { NEARBY_MILES } from '../../shared/listings/visibility';
 import { withListedChains, type Catalog } from '../domain/catalog';
 import type { AgeBracket, Membership, Report, Store } from '../domain/types';
@@ -41,6 +42,8 @@ type AppStateValue = {
   /** Nearby stores: 'unknown' means the ZIP doesn't exist; 'error' means they couldn't be loaded (try again). */
   areaStatus: AreaStatus;
   retryArea(): void;
+  /** Reloads everyone's reports, so another shopper's report shows without restarting the app. */
+  refreshReports(): Promise<void>;
 };
 
 export type AreaStatus = 'loading' | 'ready' | 'unknown' | 'error';
@@ -110,7 +113,7 @@ export function AppStateProvider({ children, catalog, profileStore, reportsStore
   const [ready, setReady] = useState(false);
   const [profile, setProfile] = useState<Profile>(BLANK_PROFILE);
   const [reports, setReports] = useState<Report[]>([]);
-  const pending = useRef(new Map<string, { report: Report; id: Promise<string | null> }>());
+  const pending = useRef(new Map<string, { report: Report; id: Promise<string | null>; saved?: boolean }>());
   const seq = useRef(0);
 
   useEffect(() => {
@@ -131,7 +134,9 @@ export function AppStateProvider({ children, catalog, profileStore, reportsStore
     // Shown at once; history is kept and latest-wins counting happens in the domain rules.
     const report: Report = { ...r, userId: 'me', at: new Date(new Date(now).getTime() - 100000 + seq.current).toISOString(), trusted: false };
     setReports((prev) => [...prev, report]);
-    pending.current.set(key, { report, id: reportsStore.add(r).catch(() => null) });
+    const entry: { report: Report; id: Promise<string | null>; saved?: boolean } = { report, id: reportsStore.add(r).catch(() => null) };
+    entry.id.then((id) => { if (id) entry.saved = true; });
+    pending.current.set(key, entry);
     return key;
   }, [now, reportsStore]);
 
@@ -140,8 +145,27 @@ export function AppStateProvider({ children, catalog, profileStore, reportsStore
     if (!p) return;
     pending.current.delete(key);
     setReports((prev) => prev.filter((x) => x !== p.report));
-    p.id.then((id) => { if (id) reportsStore.remove(id).catch(() => {}); });
+    p.id.then((id) => {
+      if (!id) return;
+      // After a refresh the saved copy may be showing instead of the local one.
+      setReports((prev) => prev.filter((x) => x.id !== id));
+      reportsStore.remove(id).catch(() => {});
+    });
   }, [reportsStore]);
+
+  const refreshReports = useCallback(async () => {
+    const shared = await reportsStore.load().catch(() => null);
+    if (!shared) return;
+    // Reports still being saved aren't in the shared list yet, so they stay.
+    const unsaved = [...pending.current.values()].filter((p) => !p.saved).map((p) => p.report);
+    setReports([...shared, ...unsaved]);
+  }, [reportsStore]);
+
+  // Coming back to the app picks up reports others made in the meantime.
+  useEffect(() => {
+    const sub = PhoneApp.addEventListener('change', (s) => { if (s === 'active') refreshReports(); });
+    return () => sub.remove();
+  }, [refreshReports]);
 
   const source = useMemo<NearbySource>(() => nearby ?? new CatalogNearby(catalog), [nearby, catalog]);
   // Which chains have store lists decides where "in store once listed" deals show. Until known, they stay nationwide.
@@ -205,9 +229,9 @@ export function AppStateProvider({ children, catalog, profileStore, reportsStore
     zip: (nearMe ? area.zip : null) ?? profile.zip ?? '', setZip, miles, setMiles, nearMe, locationStatus, useMyLocation, useZipInstead,
     origin: area.origin,
     bracket: profile.bracket ?? '65+', setBracket, held: profile.held, toggleMembership,
-    reports, addReport, undoReport, now, catalog: area.catalog, areaStatus: area.status, retryArea: area.retry,
+    reports, addReport, undoReport, refreshReports, now, catalog: area.catalog, areaStatus: area.status, retryArea: area.retry,
   }), [ready, profile, setZip, miles, setMiles, nearMe, locationStatus, useMyLocation, useZipInstead, setBracket, toggleMembership,
-    reports, addReport, undoReport, now, area]);
+    reports, addReport, undoReport, refreshReports, now, area]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

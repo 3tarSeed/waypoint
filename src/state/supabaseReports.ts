@@ -25,7 +25,7 @@ export class SupabaseReportsStore implements ReportsStore {
     const { data, error } = await this.sb.from('public_reports').select('*');
     if (error) throw new Error(error.message);
     return (data as Row[]).map((r) => ({
-      userId: r.mine ? 'me' : r.reporter, offerId: r.offer_id, storeId: r.store_id, outcome: r.outcome,
+      id: r.id, userId: r.mine ? 'me' : r.reporter, offerId: r.offer_id, storeId: r.store_id, outcome: r.outcome,
       ...(r.reason ? { reason: r.reason } : {}), at: r.created_at, trusted: false,
     }));
   }

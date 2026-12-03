@@ -171,10 +171,10 @@ function AreaNotice() {
 }
 
 function Deals() {
-  const { zip, bracket, held, reports, now, catalog, areaStatus, retryArea, miles, origin } = useAppState();
+  const { zip, bracket, held, reports, now, catalog, areaStatus, retryArea, refreshReports, miles, origin } = useAppState();
   const [view, setView] = useState<DealView>('list');
   const { listings, refresh: refreshListings } = useListings();
-  const refresh = () => { refreshListings(); retryArea(); };
+  const refresh = () => { refreshListings(); retryArea(); refreshReports(); };
   const [category, setCategory] = useState<Category>('local');
   const t = todaySections({ catalog, zip, bracket, held, reports, now, category, listings, radiusMiles: miles });
   const noneNearby = t.reportedWorking.length === 0 && t.callToConfirm.length === 0;

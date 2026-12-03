@@ -125,6 +125,8 @@ mobile "Private Test Handyman" serving 20850/20852/20854).
 - **Map:** stores within a quarter mile share one pin (e.g. a mall); the card lists each store with its own
   See deal. The map re-fits when the place or distance changes. Search also has List/Map.
 - **Closed stores:** hidden everywhere when 2+ different shoppers' latest report there says "store closed" within
-  60 days, unless someone reported a deal worked there since.
+  60 days, unless someone reported a deal worked there since. Everyone's reports reload when the app comes back
+  to the front and on pull-to-refresh on Today, so other shoppers' reports show without restarting the app.
+  (Tested on two phones, Dec 3 2026; test reports removed afterwards.)
 - **Monthly check:** the scheduled "Waypoint monthly deal re-check" (1st of the month) now also reports store-list
   health (age, counts, loader errors) from the previous refresh, read-only.

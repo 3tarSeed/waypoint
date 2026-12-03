@@ -28,8 +28,8 @@ describe('Shared reports over Supabase', () => {
     ] });
     const rows = await new SupabaseReportsStore(client).load();
     expect(rows).toEqual([
-      { userId: 'abc', offerId: 'o', storeId: 's', outcome: 'worked', at: '2026-12-01T10:00:00Z', trusted: false },
-      { userId: 'me', offerId: 'o', storeId: 's', outcome: 'didnt', reason: 'no_discount', at: '2026-12-01T11:00:00Z', trusted: false },
+      { id: '1', userId: 'abc', offerId: 'o', storeId: 's', outcome: 'worked', at: '2026-12-01T10:00:00Z', trusted: false },
+      { id: '2', userId: 'me', offerId: 'o', storeId: 's', outcome: 'didnt', reason: 'no_discount', at: '2026-12-01T11:00:00Z', trusted: false },
     ]);
   });
 
