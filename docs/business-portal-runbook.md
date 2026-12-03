@@ -130,3 +130,15 @@ mobile "Private Test Handyman" serving 20850/20852/20854).
   (Tested on two phones, Dec 3 2026; test reports removed afterwards.)
 - **Monthly check:** the scheduled "Waypoint monthly deal re-check" (1st of the month) now also reports store-list
   health (age, counts, loader errors) from the previous refresh, read-only.
+
+## App store setup (Android maps key and app ID)
+
+- **App ID** (permanent, can't change after publishing): `com.gooddealahead.waypoint` for both Android and iPhone, in app.json.
+- **Google Maps key for Android:** Google Cloud project "Waypoint" (waypoint-516621), key "Maps Platform API Key",
+  limited to Maps SDK for Android. Free for phone maps. It lives only in `.env` on the Mac
+  (`GOOGLE_MAPS_ANDROID_KEY=...`), which Git ignores; app.config.js adds it to the build. For cloud (EAS) builds,
+  add the same name as an EAS environment variable.
+- **Still to do after the first Play Store upload:** in Google Cloud → Keys & Credentials → the key → Application
+  restrictions → Android apps, add `com.gooddealahead.waypoint` with the SHA-1 from Play Console → App integrity →
+  App signing.
+- Expo Go doesn't use the key; only real Android builds do.
