@@ -3,7 +3,7 @@ import type { PublicListing } from '../../shared/listings/types';
 import { NEARBY_MILES } from '../../shared/listings/visibility';
 import { businessRows } from './businessRows';
 import { eligibility, type Eligibility } from './eligibility';
-import { storeStatus } from './evidence';
+import { storeReportedClosed, storeStatus } from './evidence';
 import { milesBetween } from './geo';
 import { isUsableToday, offerAppliesAtStore } from './schedule';
 import type { AgeBracket, Brand, Category, Membership, Offer, Report, Store, StoreStatus } from './types';
@@ -61,7 +61,10 @@ export function allRows(ctx: DealContext): DealRow[] {
     }
   }
   rows.push(...businessRows(ctx.listings ?? [], ctx));
-  return rows.sort((a, b) => (a.miles ?? (a.servesArea ? 0 : Infinity)) - (b.miles ?? (b.servesArea ? 0 : Infinity)));
+  // Stores that shoppers agree have closed are left out everywhere (list, map and search).
+  const closed = new Map<string, boolean>();
+  const isClosed = (id: string) => closed.get(id) ?? closed.set(id, storeReportedClosed(id, ctx.reports, ctx.now)).get(id)!;
+  return rows.filter((r) => !r.store || !isClosed(r.store.id)).sort((a, b) => (a.miles ?? (a.servesArea ? 0 : Infinity)) - (b.miles ?? (b.servesArea ? 0 : Infinity)));
 }
 
 export function todaySections(ctx: DealContext & { category: Category }) {

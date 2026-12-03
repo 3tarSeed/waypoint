@@ -3,6 +3,7 @@ import type { Report, StoreStatus } from './types';
 const DAY = 864e5;
 const DISPUTE_WINDOW = 14 * DAY;
 const WORKED_WINDOW = 30 * DAY;
+const CLOSED_WINDOW = 60 * DAY;
 const t = (iso: string) => new Date(iso).getTime();
 
 /** One report per user per offer per store; the latest wins. */
@@ -76,4 +77,23 @@ export function workedCount(offerId: string, storeId: string, reports: Report[],
   return latestReports(reports.filter((r) => r.offerId === offerId && r.storeId === storeId)).filter(
     (r) => r.outcome === 'worked' && t(r.at) <= now && now - t(r.at) <= WORKED_WINDOW,
   ).length;
+}
+
+/**
+ * A store is treated as closed when at least two different people's latest report there (about any deal) says
+ * "store closed" within 60 days, and nobody has said a deal worked there since. One report is never enough.
+ */
+export function storeReportedClosed(storeId: string, reports: Report[], nowIso: string): boolean {
+  const now = t(nowIso);
+  const latestByUser = new Map<string, Report>();
+  for (const r of reports) {
+    if (r.storeId !== storeId || t(r.at) > now) continue;
+    const prev = latestByUser.get(r.userId);
+    if (!prev || t(r.at) >= t(prev.at)) latestByUser.set(r.userId, r);
+  }
+  const latest = [...latestByUser.values()];
+  const closers = latest.filter((r) => r.outcome === 'didnt' && r.reason === 'store_closed' && now - t(r.at) <= CLOSED_WINDOW);
+  if (closers.length < 2) return false;
+  const lastClosed = Math.max(...closers.map((r) => t(r.at)));
+  return !latest.some((r) => r.outcome === 'worked' && t(r.at) > lastClosed);
 }
