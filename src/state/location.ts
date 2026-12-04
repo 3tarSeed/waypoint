@@ -28,7 +28,11 @@ export class DeviceLocation implements LocationSource {
       const recent = await Location.getLastKnownPositionAsync({ maxAge: 30 * 60_000 }).catch(() => null);
       const reading = (accuracy: Location.Accuracy) =>
         Location.getCurrentPositionAsync({ accuracy, mayShowUserSettingsDialog: false }).catch(() => new Promise<never>(() => {}));
-      const pos = recent ?? (await withTimeout(Promise.race([reading(Location.Accuracy.Balanced), reading(Location.Accuracy.High)]), 15_000));
+      // A real phone indoors on Wi-Fi only (no SIM, so no cell towers) can take a while to get a GPS fix: wait up to
+      // 30 seconds. If nothing comes, a position the phone knew earlier today beats showing nothing; it's rounded anyway.
+      const pos = recent
+        ?? (await withTimeout(Promise.race([reading(Location.Accuracy.Balanced), reading(Location.Accuracy.High)]), 30_000))
+        ?? (await Location.getLastKnownPositionAsync({ maxAge: 12 * 60 * 60_000 }).catch(() => null));
       if (!pos) return { ok: false, reason: 'unavailable' };
       return { ok: true, ...roundPoint(pos.coords.latitude, pos.coords.longitude) };
     } catch {

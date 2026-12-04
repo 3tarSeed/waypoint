@@ -323,3 +323,39 @@ describe('A deal that moves to real stores once its chain is listed', () => {
     expect(screen.getByRole('button', { name: /^Michaels, Rockville, / })).toBeTruthy();
   });
 });
+
+describe('Found on a real phone: Search opened before any ZIP code was saved', () => {
+  const NO_ZIP = { held: [] } as unknown as Profile;
+  const showSearch = async (location?: LocationSource) => {
+    const profileStore = new MemoryProfileStore(NO_ZIP);
+    await render(
+      <AppStateProvider catalog={NATIONWIDE_CATALOG} profileStore={profileStore} reportsStore={new MemoryReportsStore()} nearby={new FakeNearby()} location={location} now={TUESDAY}>
+        <ListingsSourceProvider repo={listingsRepo()}><SearchScreen /></ListingsSourceProvider>
+      </AppStateProvider>,
+    );
+    return profileStore;
+  };
+
+  it('asks for a ZIP code instead of showing "near ." with nothing', async () => {
+    await showSearch();
+    expect(await screen.findByLabelText('ZIP code')).toBeTruthy();
+    expect(screen.getByText('Enter your ZIP code, or use your location, to see deals.')).toBeTruthy();
+    expect(screen.queryByText(/near \./)).toBeNull();
+  });
+
+  it('when location cannot be found and there is no ZIP code, says to enter one', async () => {
+    await showSearch(new FakeLocation({ ok: false, reason: 'unavailable' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Use my location' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText("We couldn't find your location just now. Enter your ZIP code to see deals.")).toBeTruthy();
+    expect(screen.queryByText(/near \./)).toBeNull();
+  });
+
+  it('typing a ZIP code there shows deals near it', async () => {
+    const store = await showSearch();
+    await fireEvent.changeText(await screen.findByLabelText('ZIP code'), '20854');
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    expect(await screen.findByText('Near 20854')).toBeTruthy();
+    expect(store.current().zip).toBe('20854');
+  });
+});

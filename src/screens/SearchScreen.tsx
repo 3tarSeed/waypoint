@@ -17,7 +17,8 @@ export function SearchScreen() {
   const [query, setQuery] = useState('');
   const rows = searchDeals(query, { catalog, zip, bracket, held, reports, now, listings, radiusMiles: miles });
   const q = query.trim();
-  const where = nearMe ? 'near you' : `near ${zip}`;
+  const where = nearMe ? 'near you' : /^\d{5}$/.test(zip) ? `near ${zip}` : 'near you';
+  const hasPlace = nearMe || /^\d{5}$/.test(zip);
   const wider = MILE_CHOICES.find((m) => m > miles);
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ivory }}>
@@ -33,7 +34,7 @@ export function SearchScreen() {
           returnKeyType="search"
         />
         <PlaceBar view={view} onView={setView} />
-        {!q && <Text style={ui.body}>{`Search by business, deal, kind of place or town ${where}. Stores with recent problems show here with a warning.`}</Text>}
+        {!q && hasPlace && <Text style={ui.body}>{`Search by business, deal, kind of place or town ${where}. Stores with recent problems show here with a warning.`}</Text>}
         {!!q && rows.length === 0 && (
           <>
             <Text style={ui.body}>{`No deals match "${q}" within ${miles} miles ${where}.`}</Text>

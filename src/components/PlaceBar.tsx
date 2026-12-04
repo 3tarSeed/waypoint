@@ -45,10 +45,16 @@ export function PlaceBar({ view, onView }: { view?: DealView; onView?(v: DealVie
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(zip);
   const [explaining, setExplaining] = useState(false);
+  // No ZIP code saved yet (Search opened before the first-time setup on Today): ask for one right here.
+  const noZip = !nearMe && !/^\d{5}$/.test(zip);
+  const where = noZip ? 'Enter your ZIP code to see deals.' : `Showing deals near ${zip}.`;
 
   return (
     <View style={st.wrap}>
-      {editing ? (
+      {noZip && !editing && locationStatus !== 'unavailable' && locationStatus !== 'denied' && locationStatus !== 'phone_off' && (
+        <Text style={ui.body}>Enter your ZIP code, or use your location, to see deals.</Text>
+      )}
+      {editing || noZip ? (
         <View style={st.row}>
           <TextInput
             accessibilityLabel="ZIP code"
@@ -86,13 +92,13 @@ export function PlaceBar({ view, onView }: { view?: DealView; onView?(v: DealVie
         />
       )}
       {!nearMe && locationStatus === 'denied' && (
-        <Text style={ui.body}>{`Location is off for Waypoint. To use it, allow location for Waypoint in your phone's Settings. Showing deals near ${zip}.`}</Text>
+        <Text style={ui.body}>{`Location is off for Waypoint. To use it, allow location for Waypoint in your phone's Settings. ${where}`}</Text>
       )}
       {!nearMe && locationStatus === 'phone_off' && (
-        <Text style={ui.body}>{`Location is turned off on this phone. To use it, turn on Location in your phone's Settings. Showing deals near ${zip}.`}</Text>
+        <Text style={ui.body}>{`Location is turned off on this phone. To use it, turn on Location in your phone's Settings. ${where}`}</Text>
       )}
       {!nearMe && locationStatus === 'unavailable' && (
-        <Text style={ui.body}>{`We couldn't find your location just now. Showing deals near ${zip}.`}</Text>
+        <Text style={ui.body}>{`We couldn't find your location just now. ${where}`}</Text>
       )}
 
       <Text maxFontSizeMultiplier={2} style={st.groupLabel}>Within</Text>
