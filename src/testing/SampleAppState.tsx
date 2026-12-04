@@ -6,7 +6,7 @@ import { MemoryProfileStore, MemoryReportsStore, type Profile } from '../state/s
 /** The fictional walkthrough world for tests: sample catalog and reports, a shopper near 20854 aged 65+, Tuesday noon. */
 export function SampleAppStateProvider({ children, now = NOW, profile, reportsStore }: { children: React.ReactNode; now?: string; profile?: Profile; reportsStore?: MemoryReportsStore }) {
   const [stores] = React.useState(() => ({
-    profile: new MemoryProfileStore(profile ?? { zip: '20854', bracket: '65+', held: [] }),
+    profile: new MemoryProfileStore({ dealView: 'cards', ...(profile ?? { zip: '20854', bracket: '65+', held: [] }) }),
     reports: reportsStore ?? new MemoryReportsStore(seedReports, () => now),
   }));
   return (

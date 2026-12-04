@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DealCard } from '../components/DealCard';
+import { DealRowGroup } from '../components/DealRow';
 import { DealMap } from '../components/DealMap';
 import { PlaceBar, type DealView } from '../components/PlaceBar';
 import { Button, s as ui } from '../components/ui';
@@ -11,8 +12,7 @@ import { useListings } from '../state/ListingsSource';
 import { colors, fonts } from '../theme';
 
 export function SearchScreen() {
-  const { zip, bracket, held, reports, now, catalog, miles, setMiles, nearMe, origin } = useAppState();
-  const [view, setView] = useState<DealView>('list');
+  const { zip, bracket, held, reports, now, catalog, miles, setMiles, nearMe, origin, dealView: view, setDealView: setView } = useAppState();
   const { listings } = useListings();
   const [query, setQuery] = useState('');
   const rows = searchDeals(query, { catalog, zip, bracket, held, reports, now, listings, radiusMiles: miles });
@@ -45,7 +45,8 @@ export function SearchScreen() {
           <DealMap rows={rows} origin={origin} miles={miles} notOnMap={rows.filter((r) => !r.store || r.miles == null).length}
             emptyText={`No stores match "${q}" within ${miles} miles.`} />
         )}
-        {view === 'list' && rows.map((r) => <DealCard key={`${r.offer.id}-${r.store?.id ?? 'online'}`} row={r} />)}
+        {view === 'list' && <DealRowGroup rows={rows} />}
+        {view === 'cards' && rows.map((r) => <DealCard key={`${r.offer.id}-${r.store?.id ?? 'online'}`} row={r} />)}
       </ScrollView>
     </SafeAreaView>
   );

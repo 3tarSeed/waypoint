@@ -2,7 +2,9 @@ import type { AgeBracket, Membership, Report } from '../domain/types';
 
 /** What the shopper told us about themselves. Kept on their phone only. */
 /** Saved on the phone. `nearMe` is only the choice to use the phone's location; the position itself is never saved. */
-export type Profile = { zip: string | null; bracket: AgeBracket | null; held: Membership[]; miles?: number; nearMe?: boolean };
+/** How deals are shown: a short list, large cards, or a map. */
+export type DealView = 'list' | 'cards' | 'map';
+export type Profile = { zip: string | null; bracket: AgeBracket | null; held: Membership[]; miles?: number; nearMe?: boolean; dealView?: DealView };
 export const BLANK_PROFILE: Profile = { zip: null, bracket: null, held: [] };
 
 export interface ProfileStore {

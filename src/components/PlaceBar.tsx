@@ -5,7 +5,8 @@ import { colors, fonts } from '../theme';
 import { PinIcon } from './Icons';
 import { Button, s as ui } from './ui';
 
-export type DealView = 'list' | 'map';
+export type { DealView } from '../state/stores';
+import type { DealView } from '../state/stores';
 
 function Choice({ label, selected, onPress, a11y }: { label: string; selected: boolean; onPress(): void; a11y?: string }) {
   return (
@@ -113,6 +114,7 @@ export function PlaceBar({ view, onView }: { view?: DealView; onView?(v: DealVie
           <Text maxFontSizeMultiplier={2} style={st.groupLabel}>Show</Text>
           <View accessibilityRole="radiogroup" accessibilityLabel="Show deals as" style={st.pills}>
             <Choice label="List" selected={view === 'list'} onPress={() => onView('list')} />
+            <Choice label="Cards" selected={view === 'cards'} onPress={() => onView('cards')} />
             <Choice label="Map" selected={view === 'map'} onPress={() => onView('map')} />
           </View>
         </>

@@ -5,7 +5,7 @@ import { withListedChains, type Catalog } from '../domain/catalog';
 import type { AgeBracket, Membership, Report, Store } from '../domain/types';
 import { NoLocation, roundPoint, type LocationSource } from './location';
 import { CatalogNearby, type Centre, type NearbySource, type Place } from './nearby';
-import { BLANK_PROFILE, type NewReport, type Profile, type ProfileStore, type ReportsStore } from './stores';
+import { BLANK_PROFILE, type DealView, type NewReport, type Profile, type ProfileStore, type ReportsStore } from './stores';
 
 type AppStateValue = {
   /** False until the saved details have been read from the phone. */
@@ -18,6 +18,9 @@ type AppStateValue = {
   /** How far "nearby" reaches: 5, 10 (default) or 25 miles. */
   miles: number;
   setMiles(m: number): void;
+  /** List, cards or map; saved on this phone. */
+  dealView: DealView;
+  setDealView(v: DealView): void;
   /** True when results are measured from the phone's location rather than the ZIP. */
   nearMe: boolean;
   /** What happened the last time the phone's location was asked for. */
@@ -208,6 +211,7 @@ export function AppStateProvider({ children, catalog, profileStore, reportsStore
   }, [readLocation, update]);
   const useZipInstead = useCallback(() => { setLocationStatus('off'); update(({ nearMe: _, ...p }) => p); }, [update]);
   const setMiles = useCallback((m: number) => update((p) => ({ ...p, miles: m })), [update]);
+  const setDealView = useCallback((v: DealView) => update((p) => ({ ...p, dealView: v })), [update]);
 
   const nearMe = !!profile.nearMe && locationStatus === 'on' && !!here;
   const place = useMemo<Place | null>(() => {
@@ -226,11 +230,11 @@ export function AppStateProvider({ children, catalog, profileStore, reportsStore
 
   const value = useMemo(() => ({
     ready, needsSetup: !profile.zip || !profile.bracket,
-    zip: (nearMe ? area.zip : null) ?? profile.zip ?? '', setZip, miles, setMiles, nearMe, locationStatus, useMyLocation, useZipInstead,
+    zip: (nearMe ? area.zip : null) ?? profile.zip ?? '', setZip, miles, setMiles, dealView: profile.dealView ?? 'list', setDealView, nearMe, locationStatus, useMyLocation, useZipInstead,
     origin: area.origin,
     bracket: profile.bracket ?? '65+', setBracket, held: profile.held, toggleMembership,
     reports, addReport, undoReport, refreshReports, now, catalog: area.catalog, areaStatus: area.status, retryArea: area.retry,
-  }), [ready, profile, setZip, miles, setMiles, nearMe, locationStatus, useMyLocation, useZipInstead, setBracket, toggleMembership,
+  }), [ready, profile, setZip, miles, setMiles, setDealView, nearMe, locationStatus, useMyLocation, useZipInstead, setBracket, toggleMembership,
     reports, addReport, undoReport, refreshReports, now, area]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

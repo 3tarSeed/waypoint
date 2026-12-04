@@ -3,11 +3,12 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { DealCard } from '../components/DealCard';
+import { DealRowGroup } from '../components/DealRow';
 import { DealMap } from '../components/DealMap';
 import { PlaceBar, type DealView } from '../components/PlaceBar';
 import { PolicyLinks } from '../components/PolicyLinks';
 import { Button, SectionHeading, Wordmark, s as ui } from '../components/ui';
-import { todaySections } from '../domain/today';
+import { todaySections, type DealRow } from '../domain/today';
 import type { AgeBracket, Category, Membership } from '../domain/types';
 import { useAppState } from '../state/AppState';
 import { useListings } from '../state/ListingsSource';
@@ -172,9 +173,14 @@ function AreaNotice() {
   );
 }
 
+/** One section of deals, as short rows or large cards. */
+function Deals_({ rows, view }: { rows: DealRow[]; view: DealView }) {
+  if (view === 'list') return <DealRowGroup rows={rows} />;
+  return <>{rows.map((r) => <DealCard key={`${r.offer.id}-${r.store?.id ?? 'online'}`} row={r} />)}</>;
+}
+
 function Deals() {
-  const { zip, bracket, held, reports, now, catalog, areaStatus, retryArea, refreshReports, miles, origin } = useAppState();
-  const [view, setView] = useState<DealView>('list');
+  const { zip, bracket, held, reports, now, catalog, areaStatus, retryArea, refreshReports, miles, origin, dealView: view, setDealView: setView } = useAppState();
   const { listings, refresh: refreshListings } = useListings();
   const refresh = () => { refreshListings(); retryArea(); refreshReports(); };
   const [category, setCategory] = useState<Category>('local');
@@ -215,16 +221,16 @@ function Deals() {
           return <DealMap rows={nearby} origin={origin} miles={miles} notOnMap={nearby.length - onMap + t.nationwide.length} />;
         })()}
 
-        {view === 'list' && (
+        {view !== 'map' && (
           <>
             {t.reportedWorking.length > 0 && <SectionHeading>Reported working nearby</SectionHeading>}
-            {t.reportedWorking.map((r) => <DealCard key={`${r.offer.id}-${r.store!.id}`} row={r} />)}
+            <Deals_ rows={t.reportedWorking} view={view} />
 
             {t.callToConfirm.length > 0 && <SectionHeading>Not confirmed here yet</SectionHeading>}
-            {t.callToConfirm.map((r) => <DealCard key={`${r.offer.id}-${r.store!.id}`} row={r} />)}
+            <Deals_ rows={t.callToConfirm} view={view} />
 
             {t.nationwide.length > 0 && <SectionHeading>Nationwide offers</SectionHeading>}
-            {t.nationwide.map((r) => <DealCard key={`${r.offer.id}-online`} row={r} />)}
+            <Deals_ rows={t.nationwide} view={view} />
           </>
         )}
 

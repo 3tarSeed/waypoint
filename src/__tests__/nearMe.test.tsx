@@ -359,3 +359,36 @@ describe('Found on a real phone: Search opened before any ZIP code was saved', (
     expect(store.current().zip).toBe('20854');
   });
 });
+
+describe('List, cards or map: the shopper chooses, and Waypoint remembers', () => {
+  it('starts as a short list: one row per deal, with the saving and where it is', async () => {
+    await show();
+    const row = await screen.findByTestId('row-ross-tuesday-ross:4');
+    expect(row).toBeTruthy();
+    expect(screen.queryByTestId('card-ross-tuesday-ross:4')).toBeNull();
+    expect(screen.getByRole('radio', { name: 'List' }).props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it('Cards shows the large tiles, and the choice is saved for next time', async () => {
+    const { profileStore } = await show();
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Cards' }));
+    expect(await screen.findByTestId('card-ross-tuesday-ross:4')).toBeTruthy();
+    expect(profileStore.current().dealView).toBe('cards');
+  });
+
+  it('a saved choice is used when the app opens again', async () => {
+    await show({ profile: { ...ME, dealView: 'cards' } });
+    expect(await screen.findByTestId('card-ross-tuesday-ross:4')).toBeTruthy();
+  });
+
+  it('Map is one of the three choices', async () => {
+    await show();
+    expect(await screen.findByRole('radio', { name: 'Map' })).toBeTruthy();
+  });
+
+  it('tapping a row opens the deal', async () => {
+    await show();
+    await fireEvent.press(await screen.findByTestId('row-ross-tuesday-ross:4'));
+    expect(mockPush).toHaveBeenCalledWith('/deal/ross-tuesday/ross:4');
+  });
+});
