@@ -142,3 +142,14 @@ mobile "Private Test Handyman" serving 20850/20852/20854).
   restrictions → Android apps, add `com.gooddealahead.waypoint` with the SHA-1 from Play Console → App integrity →
   App signing.
 - Expo Go doesn't use the key; only real Android builds do.
+
+## Building the real app (EAS)
+
+- Expo project: goudaha/waypoint. `eas.json` has `preview` (an installable test APK) and `production` (store builds).
+- Test build: `npx eas-cli@latest build --platform android --profile preview`, then answer Y to install on the emulator.
+  The free queue can take 30-60 minutes.
+- The maps key is stored on EAS for the preview and production environments (`GOOGLE_MAPS_ANDROID_KEY`, sensitive).
+- Run `npm install` on the Mac after package.json changes; Expo reads the config locally before uploading.
+- Known fix: Android release builds closed at start because the code shrinker (R8) removed WorkManager's database
+  class. app.json's expo-build-properties `extraProguardRules` keeps it. Don't remove those lines.
+- First real build tested Dec 4 2026 on the emulator: setup, list and Google map all work.
