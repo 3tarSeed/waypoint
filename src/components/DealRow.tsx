@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import type { DealRow as Row } from '../domain/today';
 import { colors, fonts } from '../theme';
 import { dealHref, evidenceFor } from './DealCard';
+import { FavoriteHeart } from './Heart';
 import { WarningIcon } from './Icons';
 
 /** The short form of a deal for the List view: what you save, then who and where. Tap for the full deal page. */
@@ -27,7 +28,7 @@ export function DealRowItem({ row, last }: { row: Row; last?: boolean }) {
         )}
         {!row.usableToday && <Text maxFontSizeMultiplier={2} style={st.meta}>Not available today</Text>}
       </View>
-      <Text style={st.chevron} accessibilityElementsHidden importantForAccessibility="no">›</Text>
+      <FavoriteHeart row={row} />
     </Pressable>
   );
 }
@@ -44,11 +45,10 @@ export function DealRowGroup({ rows }: { rows: Row[] }) {
 
 const st = StyleSheet.create({
   group: { backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14, paddingHorizontal: 16, minHeight: 64 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingLeft: 16, paddingRight: 6, minHeight: 64 },
   divider: { borderBottomWidth: 1, borderBottomColor: colors.border },
   savings: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 24, color: colors.navy },
   meta: { fontFamily: fonts.body, fontSize: 16, lineHeight: 22, color: colors.muted },
   warn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   warnText: { fontFamily: fonts.bold, fontSize: 15, color: colors.warning },
-  chevron: { fontFamily: fonts.bold, fontSize: 28, color: colors.muted },
 });

@@ -5,7 +5,7 @@ import { withListedChains, type Catalog } from '../domain/catalog';
 import type { AgeBracket, Membership, Report, Store } from '../domain/types';
 import { NoLocation, roundPoint, type LocationSource } from './location';
 import { CatalogNearby, type Centre, type NearbySource, type Place } from './nearby';
-import { BLANK_PROFILE, type DealView, type NewReport, type Profile, type ProfileStore, type ReportsStore } from './stores';
+import { BLANK_PROFILE, DeviceFavoritesStore, favoriteKey, type DealView, type Favorite, type FavoritesStore, type NewReport, type Profile, type ProfileStore, type ReportsStore } from './stores';
 
 type AppStateValue = {
   /** False until the saved details have been read from the phone. */
@@ -21,6 +21,10 @@ type AppStateValue = {
   /** List, cards or map; saved on this phone. */
   dealView: DealView;
   setDealView(v: DealView): void;
+  /** Deals saved with the heart, newest first; kept on this phone. */
+  favorites: Favorite[];
+  isFavorite(offerId: string, storeId: string | null): boolean;
+  toggleFavorite(f: Omit<Favorite, 'key' | 'savedAt'>): void;
   /** True when results are measured from the phone's location rather than the ZIP. */
   nearMe: boolean;
   /** What happened the last time the phone's location was asked for. */
@@ -108,10 +112,22 @@ function useArea(place: Place | null, miles: number, catalog: Catalog, source: N
   };
 }
 
-export function AppStateProvider({ children, catalog, profileStore, reportsStore, nearby, location, now: fixedNow }: {
+export function AppStateProvider({ children, catalog, profileStore, reportsStore, nearby, location, now: fixedNow, favoritesStore }: {
   children: React.ReactNode; catalog: Catalog; profileStore: ProfileStore; reportsStore: ReportsStore;
-  nearby?: NearbySource; location?: LocationSource; now?: string;
+  nearby?: NearbySource; location?: LocationSource; now?: string; favoritesStore?: FavoritesStore;
 }) {
+  const [favStore] = useState<FavoritesStore>(() => favoritesStore ?? new DeviceFavoritesStore());
+  const [favorites, setFavorites] = useState<Favorite[]>([]);
+  useEffect(() => { let live = true; favStore.load().then((l) => { if (live) setFavorites(l); }); return () => { live = false; }; }, [favStore]);
+  const isFavorite = useCallback((offerId: string, storeId: string | null) => favorites.some((f) => f.key === favoriteKey(offerId, storeId)), [favorites]);
+  const toggleFavorite = useCallback((f: Omit<Favorite, 'key' | 'savedAt'>) => {
+    const key = favoriteKey(f.offerId, f.storeId);
+    setFavorites((prev) => {
+      const next = prev.some((x) => x.key === key) ? prev.filter((x) => x.key !== key) : [{ ...f, key, savedAt: new Date().toISOString() }, ...prev];
+      favStore.save(next);
+      return next;
+    });
+  }, [favStore]);
   const now = useNow(fixedNow);
   const [ready, setReady] = useState(false);
   const [profile, setProfile] = useState<Profile>(BLANK_PROFILE);
@@ -230,11 +246,11 @@ export function AppStateProvider({ children, catalog, profileStore, reportsStore
 
   const value = useMemo(() => ({
     ready, needsSetup: !profile.zip || !profile.bracket,
-    zip: (nearMe ? area.zip : null) ?? profile.zip ?? '', setZip, miles, setMiles, dealView: profile.dealView ?? 'list', setDealView, nearMe, locationStatus, useMyLocation, useZipInstead,
+    zip: (nearMe ? area.zip : null) ?? profile.zip ?? '', setZip, miles, setMiles, dealView: profile.dealView ?? 'list', setDealView, favorites, isFavorite, toggleFavorite, nearMe, locationStatus, useMyLocation, useZipInstead,
     origin: area.origin,
     bracket: profile.bracket ?? '65+', setBracket, held: profile.held, toggleMembership,
     reports, addReport, undoReport, refreshReports, now, catalog: area.catalog, areaStatus: area.status, retryArea: area.retry,
-  }), [ready, profile, setZip, miles, setMiles, setDealView, nearMe, locationStatus, useMyLocation, useZipInstead, setBracket, toggleMembership,
+  }), [ready, profile, setZip, miles, setMiles, setDealView, favorites, isFavorite, toggleFavorite, nearMe, locationStatus, useMyLocation, useZipInstead, setBracket, toggleMembership,
     reports, addReport, undoReport, refreshReports, now, area]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

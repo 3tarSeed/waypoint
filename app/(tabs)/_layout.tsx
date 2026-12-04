@@ -22,6 +22,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: 'Today', tabBarLabel: ({ color }) => <TabLabel label="Today" color={String(color)} /> }} />
       <Tabs.Screen name="search" options={{ title: 'Search', tabBarLabel: ({ color }) => <TabLabel label="Search" color={String(color)} /> }} />
+      <Tabs.Screen name="saved" options={{ title: 'Saved', tabBarLabel: ({ color }) => <TabLabel label="Saved" color={String(color)} /> }} />
     </Tabs>
   );
 }

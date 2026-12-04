@@ -103,6 +103,11 @@ describe('Saved details on the phone', () => {
     const p: Profile = { zip: '20854', bracket: '55-59', held: ['AAA'] };
     await s.save(p);
     expect(await new DeviceProfileStore().load()).toEqual(p);
+    const withView: Profile = { ...p, dealView: 'cards' };
+    await s.save(withView);
+    expect(await new DeviceProfileStore().load()).toEqual(withView);
+    mem.set('waypoint.profile.v1', JSON.stringify({ ...p, dealView: 'tiles' }));
+    expect((await s.load()).dealView).toBeUndefined();
     mem.set('waypoint.profile.v1', '{not json');
     expect(await s.load()).toEqual({ zip: null, bracket: null, held: [] });
   });

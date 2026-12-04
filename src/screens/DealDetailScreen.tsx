@@ -11,6 +11,7 @@ import { eligibility } from '../domain/eligibility';
 import { disputeFor, storeStatus, workedCount } from '../domain/evidence';
 import { isUsableToday, offerAppliesAtStore } from '../domain/schedule';
 import { useAppState } from '../state/AppState';
+import { HeartButton } from '../components/Heart';
 import { colors, fonts } from '../theme';
 
 const phone = (p: string) => p.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3');
@@ -38,7 +39,7 @@ export function DealDetailScreen({ offerId, storeId }: { offerId: string; storeI
 }
 
 function CatalogDetail({ offerId, storeId }: { offerId: string; storeId: string }) {
-  const { bracket, held, reports, now, catalog, areaStatus } = useAppState();
+  const { bracket, held, reports, now, catalog, areaStatus, isFavorite, toggleFavorite } = useAppState();
   const offer = offerIn(catalog, offerId);
   const online = storeId === 'online';
   const store = online ? null : storeIn(catalog, storeId);
@@ -91,7 +92,14 @@ function CatalogDetail({ offerId, storeId }: { offerId: string; storeId: string 
         )}
 
         <View style={{ gap: 4 }}>
-          <Text accessibilityRole="header" maxFontSizeMultiplier={2.5} style={st.h1}>{offer.savings}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4 }}>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={2.5} style={[st.h1, { flex: 1 }]}>{offer.savings}</Text>
+            <HeartButton
+              on={isFavorite(offer.id, store?.id ?? null)}
+              name={brand.name}
+              onPress={() => toggleFavorite({ offerId: offer.id, storeId: store?.id ?? null, savings: offer.savings, business: brand.name, place: store ? store.city : 'Nationwide' })}
+            />
+          </View>
           <Text maxFontSizeMultiplier={2} style={st.brand}>{brand.name}</Text>
           <Text style={ui.body}>{store ? `${store.city}, ${store.state}` : travel ? 'Nationwide · online or by phone' : `Nationwide · ${offer.when}`}</Text>
         </View>

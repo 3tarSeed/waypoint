@@ -5,6 +5,7 @@ import { photoUrl } from '../../shared/listings/photos';
 import { SUPABASE_URL } from '../../shared/listings/supabaseConfig';
 import type { DealRow } from '../domain/today';
 import { colors, fonts } from '../theme';
+import { FavoriteHeart } from './Heart';
 import { CheckIcon, InfoIcon, WarningIcon } from './Icons';
 
 export const dealHref = (row: DealRow) => `/deal/${row.offer.id}/${row.store?.id ?? 'online'}`;
@@ -39,7 +40,10 @@ export function DealCard({ row }: { row: DealRow }) {
       {row.photos?.[0] && (
         <Image accessibilityLabel={`Photo from ${row.brand.name}`} source={{ uri: photoUrl(SUPABASE_URL, row.photos[0]) }} style={st.photo} resizeMode="cover" />
       )}
-      <Text maxFontSizeMultiplier={2} style={st.savings}>{row.offer.savings}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4 }}>
+        <Text maxFontSizeMultiplier={2} style={[st.savings, { flex: 1 }]}>{row.offer.savings}</Text>
+        <View style={{ marginTop: -10, marginRight: -10 }}><FavoriteHeart row={row} /></View>
+      </View>
       <Text maxFontSizeMultiplier={2} style={st.meta}>
         {row.brand.name} · {place}
       </Text>
