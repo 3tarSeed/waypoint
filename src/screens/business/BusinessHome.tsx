@@ -13,6 +13,7 @@ import { parseZips } from '../../../shared/listings/zips';
 import { BusinessAuthError, type BusinessAuth, type BusinessUser } from '../../business/auth';
 import { Button, s as ui } from '../../components/ui';
 import { CompassLogo } from '../../components/Icons';
+import { PolicyLinks } from '../../components/PolicyLinks';
 import { useListings } from '../../state/ListingsSource';
 import type { PhotoStore } from '../../../shared/listings/photos';
 import { PhotosField } from './PhotosField';
@@ -31,6 +32,7 @@ export function BusinessHome({ auth, repo, photos, pickPhoto, photoUrl }: { auth
   // Unsaved changes in the listing form: leaving asks first, so a mis-tap never throws away typing.
   const [dirty, setDirty] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState<null | (() => void)>(null);
+  const [deleted, setDeleted] = useState(false);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const guard = (leave: () => void) => () => {
     if (!(dirty && view.name === 'form')) return leave();
@@ -86,10 +88,13 @@ export function BusinessHome({ auth, repo, photos, pickPhoto, photoUrl }: { auth
               </View>
             </View>
           )}
+          {ready && !user && deleted && <Text accessibilityRole="alert" style={st.done}>Your account and listings have been deleted.</Text>}
           {ready && !user && <SignIn auth={auth} />}
+          {ready && !user && <PolicyLinks />}
           {user && view.name === 'list' && (
             <MyListings repo={repo} user={user} onAdd={() => setView({ name: 'form' })} onEdit={(l) => setView({ name: 'form', editing: l })} />
           )}
+          {user && view.name === 'list' && <DeleteAccount auth={auth} onDeleted={() => setDeleted(true)} />}
           {user && view.name === 'form' && (
             <ListingForm repo={repo} user={user} editing={view.editing} photoProps={{ photos, pickPhoto, photoUrl }} onDone={closeForm} onCancel={guard(closeForm)} onDirtyChange={setDirty} />
           )}
@@ -100,6 +105,37 @@ export function BusinessHome({ auth, repo, photos, pickPhoto, photoUrl }: { auth
 }
 
 /** Speak a new problem aloud for VoiceOver/TalkBack users; on screen it also appears as an alert. */
+/** Google Play requires a way to delete an account made in the app. Asks once, plainly, before deleting. */
+function DeleteAccount({ auth, onDeleted }: { auth: BusinessAuth; onDeleted(): void }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
+  const remove = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try { await auth.deleteAccount(); onDeleted(); } catch (e) {
+      setError(e instanceof BusinessAuthError ? e.message : "Couldn't delete your account. Please try again in a few minutes.");
+      setAsking(false);
+    } finally { setBusy(false); }
+  };
+  return (
+    <View style={st.deleteBox}>
+      {error && <Text accessibilityRole="alert" style={st.error}>{error}</Text>}
+      {!asking && <Button label="Delete my account" variant="secondary" onPress={() => { setError(null); setAsking(true); }} />}
+      {asking && (
+        <View style={{ gap: 12 }}>
+          <Text accessibilityRole="alert" style={st.errorTitle}>Delete your account?</Text>
+          <Text style={ui.body}>This removes your sign-in, all your listings and their photos. Shoppers will no longer see your deals. This can't be undone.</Text>
+          <Button label="Keep my account" onPress={() => setAsking(false)} />
+          <Button label="Yes, delete everything" variant="secondary" disabled={busy} onPress={remove} />
+        </View>
+      )}
+    </View>
+  );
+}
+
 function useAnnounce(message: string | null) {
   useEffect(() => { if (message) AccessibilityInfo.announceForAccessibility(message); }, [message]);
 }
@@ -372,6 +408,8 @@ const NUMBERS_DONE = 'numbers-done';
 const SIGNED_OUT = 'You have been signed out. Sign in again (Sign out, then sign back in), then make your changes again.';
 
 const st = StyleSheet.create({
+  deleteBox: { marginTop: 28, paddingTop: 20, borderTopWidth: 1, borderTopColor: colors.border, gap: 12 },
+  done: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 25, color: colors.greenDark },
   doneBar: { flexDirection: 'row', justifyContent: 'flex-end', padding: 8, backgroundColor: colors.card, borderTopWidth: 1, borderColor: colors.border },
   loading: { paddingVertical: 32, alignItems: 'center' },
   content: { padding: 18, paddingBottom: 48, gap: 14 },

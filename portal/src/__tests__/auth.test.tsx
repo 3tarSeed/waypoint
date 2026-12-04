@@ -78,3 +78,21 @@ describe('Supabase sign-in for businesses', () => {
     expect(window.location.hash).toBe('');
   });
 });
+
+describe('Supabase account deletion for businesses', () => {
+  it('calls the delete-account function, then signs out on this device', async () => {
+    const sb = fakeSupabase();
+    const invoke = vi.fn().mockResolvedValue({ data: { deleted: true }, error: null });
+    (sb.client as unknown as { functions: unknown }).functions = { invoke };
+    await new SupabaseAuth(sb.client, 'https://portal.example').deleteAccount();
+    expect(invoke).toHaveBeenCalledWith('delete-account', { method: 'POST' });
+    expect(sb.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+  });
+
+  it('a failed delete throws and stays signed in', async () => {
+    const sb = fakeSupabase();
+    (sb.client as unknown as { functions: unknown }).functions = { invoke: vi.fn().mockResolvedValue({ data: null, error: { message: 'boom' } }) };
+    await expect(new SupabaseAuth(sb.client, 'https://portal.example').deleteAccount()).rejects.toThrow();
+    expect(sb.auth.signOut).not.toHaveBeenCalled();
+  });
+});

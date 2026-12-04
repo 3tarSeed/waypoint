@@ -40,3 +40,9 @@ input:user-invalid, textarea:user-invalid { border-color: var(--warn); box-shado
   border-radius: 1.5rem; cursor: pointer; justify-self: start; }
 .file-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
 .file-button:focus-within { outline: 3px solid var(--gold, #AE7B36); outline-offset: 2px; }
+
+.foot { display: flex; flex-wrap: wrap; gap: 1.25rem; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.foot a, .legal a { color: var(--green); }
+.legal h2 { margin-top: .75rem; }
+.legal ul { margin: 0; padding-left: 1.3rem; display: grid; gap: .3rem; }
+.warn { border-color: var(--warn); }

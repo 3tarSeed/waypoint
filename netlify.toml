@@ -24,3 +24,9 @@
   to = "https://gooddealahead.com/:splat"
   status = 301
   force = true
+
+# The portal is one page that picks what to show from the address (/privacy, /terms, /delete-account).
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

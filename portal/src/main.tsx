@@ -19,7 +19,7 @@ if (url && key) {
   root.render(
     <App
       repo={new SupabaseListingRepo(sb)}
-      auth={new SupabaseAuth(sb, window.location.origin)}
+      auth={new SupabaseAuth(sb, window.location.origin + window.location.pathname)}
       photos={{ store: new SupabasePhotoStore(sb), shrink: shrinkInBrowser, url: (p) => photoUrl(url, p) }}
       notice="Early version. Your listing appears in the Waypoint test app for shoppers in the ZIP codes you serve."
     />,

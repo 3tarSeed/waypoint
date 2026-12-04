@@ -537,3 +537,61 @@ describe('Listing photos in the app', () => {
     expect(screen.queryByLabelText('Photo 1')).toBeNull();
   });
 });
+
+describe('Deleting a business account (Google Play requires it)', () => {
+  it('asks Supabase to delete the account, then signs out on this phone', async () => {
+    const { client, auth } = fakeSupabase({ user: { id: 'owner-1', email: 'o@b.test' } });
+    const invoke = jest.fn().mockResolvedValue({ data: { deleted: true }, error: null });
+    (client as unknown as { functions: unknown }).functions = { invoke };
+    const a = new SupabaseBusinessAuth(client);
+    await a.deleteAccount();
+    expect(invoke).toHaveBeenCalledWith('delete-account', { method: 'POST' });
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+  });
+
+  it('a failed delete is a plain-language error and keeps the business signed in', async () => {
+    const { client, auth } = fakeSupabase({ user: { id: 'owner-1', email: 'o@b.test' } });
+    (client as unknown as { functions: unknown }).functions = { invoke: jest.fn().mockResolvedValue({ data: null, error: { message: 'boom' } }) };
+    const a = new SupabaseBusinessAuth(client);
+    await expect(a.deleteAccount()).rejects.toThrow(BusinessAuthError);
+    await expect(a.deleteAccount()).rejects.toThrow(/Couldn't delete your account/);
+    expect(auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it('the business confirms first, and can change their mind', async () => {
+    const { client } = fakeSupabase();
+    const a = new SupabaseBusinessAuth(client);
+    a.deleteAccount = jest.fn().mockResolvedValue(undefined);
+    await mount(a);
+    await signIn();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Delete my account' }));
+    expect(screen.getByText(/This removes your sign-in, all your listings and their photos/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Keep my account' }));
+    expect(a.deleteAccount).not.toHaveBeenCalled();
+    expect(screen.queryByText(/This removes your sign-in/)).toBeNull();
+  });
+
+  it('confirming deletes the account and says so', async () => {
+    const { client, auth } = fakeSupabase();
+    const a = new SupabaseBusinessAuth(client);
+    a.deleteAccount = jest.fn(async () => { auth.emit('SIGNED_OUT', null); });
+    await mount(a);
+    await signIn();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Delete my account' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Yes, delete everything' }));
+    expect(a.deleteAccount).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText('Your account and listings have been deleted.')).toBeTruthy();
+  });
+
+  it('if deleting fails, the business is told and stays signed in', async () => {
+    const { client } = fakeSupabase();
+    const a = new SupabaseBusinessAuth(client);
+    a.deleteAccount = jest.fn().mockRejectedValue(new BusinessAuthError("Couldn't delete your account. Check your connection and try again."));
+    await mount(a);
+    await signIn();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Delete my account' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Yes, delete everything' }));
+    expect(await screen.findByText("Couldn't delete your account. Check your connection and try again.")).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Delete my account' })).toBeTruthy();
+  });
+});

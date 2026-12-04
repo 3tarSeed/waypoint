@@ -13,6 +13,8 @@ export interface BusinessAuth {
   sendCode(email: string): Promise<void>;
   verifyCode(email: string, code: string): Promise<void>;
   signOut(): Promise<void>;
+  /** Deletes this account, its listings and photos for good (server side), then signs out on this phone. */
+  deleteAccount(): Promise<void>;
   /** Called only when the signed-in business changes (sign-in, sign-out, a different account), not on token refreshes. */
   onChange(cb: () => void): () => void;
   dispose(): void;
@@ -68,6 +70,17 @@ export class SupabaseBusinessAuth implements BusinessAuth {
 
   // 'local' removes the session from this phone first, so signing out works even without a connection.
   async signOut() { await this.sb.auth.signOut({ scope: 'local' }); }
+
+  async deleteAccount() {
+    const { error } = await this.sb.functions.invoke('delete-account', { method: 'POST' });
+    if (error) {
+      const network = /fetch|network/i.test(`${(error as SbError)?.name} ${(error as SbError)?.message}`);
+      throw new BusinessAuthError(network
+        ? "Couldn't delete your account. Check your connection and try again."
+        : "Couldn't delete your account. Please try again in a few minutes.");
+    }
+    await this.signOut();
+  }
 
   onChange(cb: () => void) { this.listeners.add(cb); return () => { this.listeners.delete(cb); }; }
 

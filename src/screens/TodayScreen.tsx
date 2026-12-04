@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { DealCard } from '../components/DealCard';
 import { DealMap } from '../components/DealMap';
 import { PlaceBar, type DealView } from '../components/PlaceBar';
+import { PolicyLinks } from '../components/PolicyLinks';
 import { Button, SectionHeading, Wordmark, s as ui } from '../components/ui';
 import { todaySections } from '../domain/today';
 import type { AgeBracket, Category, Membership } from '../domain/types';
@@ -105,6 +106,7 @@ function Welcome() {
       <Text style={st.question}>Memberships (optional)</Text>
       <MembershipToggles />
       <Button label="Show my deals" disabled={!ok} onPress={() => { if (age) setBracket(age); setZip(draft); }} />
+      <PolicyLinks />
     </View>
   );
 }
@@ -231,6 +233,7 @@ function Deals() {
         )}
 
         <ForBusinesses />
+        <PolicyLinks />
       </ScrollView>
     </SafeAreaView>
   );

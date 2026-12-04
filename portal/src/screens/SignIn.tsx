@@ -1,6 +1,9 @@
 import { useState } from 'react';
 
-export function SignIn({ onSignIn }: { onSignIn: (email: string) => Promise<void> }) {
+const TITLE = 'List a discount for older customers';
+const INTRO = 'Free for businesses. Shoppers 50 and older in the ZIP codes you serve will see your deal in the Waypoint app.';
+
+export function SignIn({ onSignIn, title = TITLE, intro = INTRO }: { onSignIn: (email: string) => Promise<void>; title?: string; intro?: string }) {
   const [email, setEmail] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
   const submit = async () => {
@@ -15,8 +18,8 @@ export function SignIn({ onSignIn }: { onSignIn: (email: string) => Promise<void
   };
   return (
     <form className="card" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-      <h1>List a discount for older customers</h1>
-      <p>Free for businesses. Shoppers 50 and older in the ZIP codes you serve will see your deal in the Waypoint app.</p>
+      <h1>{title}</h1>
+      <p>{intro}</p>
       <label htmlFor="email">Email</label>
       <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
       {state === 'sent' && (

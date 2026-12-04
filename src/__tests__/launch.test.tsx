@@ -107,3 +107,18 @@ describe('Saved details on the phone', () => {
     expect(await s.load()).toEqual({ zip: null, bracket: null, held: [] });
   });
 });
+
+describe('Privacy policy and terms inside the app', () => {
+  it('the first-time setup and the deal list both link to the policy pages', async () => {
+    const { Linking } = require('react-native');
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await launch();
+    await fireEvent.press(await screen.findByRole('link', { name: 'Privacy policy' }));
+    expect(open).toHaveBeenLastCalledWith('https://gooddealahead.com/privacy');
+    await fireEvent.changeText(screen.getByLabelText('Your ZIP code'), '20854');
+    await fireEvent.press(screen.getByRole('button', { name: '60–64' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Show my deals' }));
+    await fireEvent.press(await screen.findByRole('link', { name: 'Terms of service' }));
+    expect(open).toHaveBeenLastCalledWith('https://gooddealahead.com/terms');
+  });
+});
