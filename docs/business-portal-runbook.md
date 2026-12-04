@@ -153,3 +153,13 @@ mobile "Private Test Handyman" serving 20850/20852/20854).
 - Known fix: Android release builds closed at start because the code shrinker (R8) removed WorkManager's database
   class. app.json's expo-build-properties `extraProguardRules` keeps it. Don't remove those lines.
 - First real build tested Dec 4 2026 on the emulator: setup, list and Google map all work.
+
+## Privacy policy, terms and account deletion (Google Play requirements)
+
+- Live pages: gooddealahead.com/privacy and /terms (plain HTML built from portal/src/screens/Legal.tsx by
+  portal/scripts/prerender.tsx), and gooddealahead.com/delete-account (signs the business in, then deletes).
+- The app links to both policies on setup, Today and business sign-in, and has "Delete my account" in
+  Waypoint for Businesses.
+- Deletion runs in the `delete-account` edge function: removes the caller's listing photos, listings and sign-in;
+  their deal reports go with the sign-in. It only ever deletes the signed-in caller. Tested live Dec 4 2026.
+- Contact on all pages: adam@goudatech.com. Operator: GoudaTech. Update the effective date when the text changes.
