@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { MemoryListingRepo } from '../../shared/listings/memoryRepo';
 import { NATIONWIDE_CATALOG } from '../data/nationwide';
 import { brandIn } from '../domain/catalog';
@@ -52,9 +52,10 @@ describe('Real nationwide deals', () => {
   it('every deal names a real company, links its official page, and says when it was checked', () => {
     for (const o of NATIONWIDE_CATALOG.offers) {
       expect(brandIn(NATIONWIDE_CATALOG, o.brandId)).toBeTruthy();
-      expect(o.sourceUrl).toMatch(/^https:\/\/(www\.)?(kohls|rossstores|michaels|dennys|amctheatres|amtrak|nps|choicehotels)\.(com|gov)\//);
+      expect(o.sourceUrl).toMatch(/^https:\/\/(www\.)?(kohls|rossstores|michaels|dennys|amctheatres|amtrak|nps|choicehotels|aarp|acg\.aaa)\.(com|gov|org)\//);
       expect(o.sourceCheckedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(o.minAge).toBeGreaterThanOrEqual(50);
+      // Every deal is for older customers, or (no age limit) for members of a club Waypoint asks about.
+      if (o.minAge > 0) expect(o.minAge).toBeGreaterThanOrEqual(50); else expect(o.memberships.length).toBeGreaterThan(0);
       expect(o.schedule.days.length).toBeGreaterThan(0);
       expect(o.claimSteps.length).toBeGreaterThan(0);
       expect(o.savings + o.howToClaim).not.toMatch(/sample|example\.com/i);
@@ -148,5 +149,36 @@ describe('Real nationwide deals', () => {
   it('a travel deal offers booking', async () => {
     await show(<DealDetailScreen offerId="amtrak-65" storeId="online" />, TUESDAY);
     expect(await screen.findByRole('button', { name: 'View booking options' })).toBeTruthy();
+  });
+});
+
+describe('Gas: real fuel savings for AARP and AAA members', () => {
+  it('Gas shows the Shell offers, marked as needing the membership when you have none', async () => {
+    await show(<TodayScreen />, TUESDAY, { ...ME, dealView: 'cards' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Gas' }));
+    expect(await screen.findByTestId('card-shell-aarp-online')).toBeTruthy();
+    expect(screen.getByTestId('card-shell-aaa-online')).toBeTruthy();
+    expect(screen.getAllByText(/^Check eligibility: needs AARP · /).length).toBeGreaterThan(0);
+  });
+
+  it('an AARP member qualifies for the AARP offer', async () => {
+    await show(<TodayScreen />, TUESDAY, { ...ME, held: ['AARP'], dealView: 'cards' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Gas' }));
+    const card = await screen.findByTestId('card-shell-aarp-online');
+    expect(within(card).getByText(/^Ages 50\+ · AARP members · /)).toBeTruthy();
+  });
+
+  it('the AAA offer has no age limit, so it never says "Ages 0+"', async () => {
+    await show(<TodayScreen />, TUESDAY, { ...ME, held: ['AAA'], dealView: 'cards' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Gas' }));
+    const card = await screen.findByTestId('card-shell-aaa-online');
+    expect(within(card).getByText(/^AAA members · /)).toBeTruthy();
+    expect(screen.queryByText(/Ages 0\+/)).toBeNull();
+  });
+
+  it('the deal page explains how to link the membership at the pump', async () => {
+    await show(<DealDetailScreen offerId="shell-aarp" storeId="online" />, TUESDAY, { ...ME, held: ['AARP'] });
+    expect(await screen.findByText(/Link your Fuel Rewards account to your AARP membership/)).toBeTruthy();
+    expect(screen.queryByText(/Ages 0\+/)).toBeNull();
   });
 });

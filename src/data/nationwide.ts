@@ -22,6 +22,7 @@ const brands: Brand[] = [
   { id: 'amtrak', name: 'Amtrak', keywords: ['train', 'rail', 'travel'] },
   { id: 'nps', name: 'National Parks & federal lands', keywords: ['parks', 'park pass', 'travel', 'outdoors'] },
   { id: 'choice', name: 'Choice Hotels', keywords: ['hotel', 'motel', 'travel', 'lodging'] },
+  { id: 'shell', name: 'Shell', keywords: ['gas', 'fuel', 'gas station', 'petrol'] },
 ];
 
 const offers: Offer[] = [
@@ -103,6 +104,35 @@ const offers: Offer[] = [
     claimSteps: ['Search for your hotel on ChoiceHotels.com or call 800-424-6423.', 'Choose "Senior/AARP" from the special rate list.', 'Bring an ID to check-in.'],
     participation: 'all', nationwide: true, category: 'travel',
     sourceUrl: 'https://www.choicehotels.com/deals/senior-rates', sourceCheckedAt: CHECKED,
+    askScript: '',
+  },
+  {
+    id: 'shell-aarp', brandId: 'shell', savings: '5¢ off a gallon at Shell', minAge: 50, memberships: ['AARP'],
+    when: 'Every fill-up, through March 9, 2028', schedule: { days: EVERY_DAY },
+    limits: 'Up to 20 gallons per fill-up at participating Shell stations. New Fuel Rewards members also get a one-time bonus on their first fill-up. Paying $75 or more may need to be done inside.',
+    howToClaim: 'Link your free Shell Fuel Rewards account to your AARP membership, then enter your Alt ID at the pump.',
+    claimSteps: [
+      'Join Shell Fuel Rewards for free (fuelrewards.com/aarp or the Shell app).',
+      'Link your Fuel Rewards account to your AARP membership.',
+      'Set a 4-digit PIN.',
+      'At the pump, enter your Alt ID (your phone number plus the PIN) before you fill up.',
+    ],
+    participation: 'all', nationwide: true, category: 'gas',
+    sourceUrl: 'https://www.aarp.org/membership/benefits/auto/shell/', sourceCheckedAt: '2026-12-05',
+    askScript: '',
+  },
+  {
+    id: 'shell-aaa', brandId: 'shell', savings: '5¢ off a gallon at Shell, often more', minAge: 0, memberships: ['AAA'],
+    when: 'Every fill-up', schedule: { days: EVERY_DAY },
+    limits: 'Up to 20 gallons per fill-up at participating Shell stations. AAA often runs bigger limited-time savings; amounts can differ by AAA club.',
+    howToClaim: 'Link your free Shell Fuel Rewards account to your AAA membership, then enter your Alt ID at the pump.',
+    claimSteps: [
+      'Join Shell Fuel Rewards for free (the Shell app, or through AAA’s discounts page).',
+      'Link your Fuel Rewards account to your AAA membership.',
+      'At the pump, enter your Alt ID, or use your Fuel Rewards card, before you fill up.',
+    ],
+    participation: 'all', nationwide: true, category: 'gas',
+    sourceUrl: 'https://www.acg.aaa.com/connect/blogs/6c/discounts/how-to-save-on-gas-with-aaa', sourceCheckedAt: '2026-12-05',
     askScript: '',
   },
 ];

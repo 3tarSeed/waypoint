@@ -12,6 +12,7 @@ import { disputeFor, storeStatus, workedCount } from '../domain/evidence';
 import { isUsableToday, offerAppliesAtStore } from '../domain/schedule';
 import { useAppState } from '../state/AppState';
 import { HeartButton } from '../components/Heart';
+import { whoFor } from '../domain/eligibility';
 import { colors, fonts } from '../theme';
 
 const phone = (p: string) => p.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3');
@@ -127,7 +128,7 @@ function CatalogDetail({ offerId, storeId }: { offerId: string; storeId: string 
           {/* One line of text, so with very large type it wraps like a sentence instead of splitting into two blocks. */}
           <Text style={[st.chipText, st.chipLine, { color: elig.kind === 'qualifies' ? colors.greenDark : colors.navy }]}>
             {elig.label}
-            <Text style={{ color: colors.muted }}>{` · Ages ${offer.minAge}+${offer.memberships.length ? ` · ${offer.memberships.join(', ')}` : ''}`}</Text>
+            <Text style={{ color: colors.muted }}>{` · ${whoFor(offer)}`}</Text>
           </Text>
         </View>
 
