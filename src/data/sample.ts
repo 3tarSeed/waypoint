@@ -16,6 +16,7 @@ export const brands: Brand[] = [
   { id: 'b-fuel', name: 'Ridge Fuel' },
   { id: 'b-pancake', name: 'Prairie Pancake House' },
   { id: 'b-rail', name: 'Coastline Rail' },
+  { id: 'b-catalog', name: 'Evergreen Catalog' },
 ];
 
 export const stores: Store[] = [
@@ -97,6 +98,16 @@ export const offers: Offer[] = [
     claimSteps: ['Open the booking page.', 'Choose the 65+ fare when you book.', 'Bring ID on the train.'],
     participation: 'all', nationwide: true, category: 'travel',
     sourceUrl: 'https://example.com/coastline-rail', sourceCheckedAt: '2026-11-26',
+    askScript: '',
+  },
+  {
+    id: 'o-catalog-online', brandId: 'b-catalog', savings: '10% off online orders', minAge: 60, memberships: [],
+    when: 'Every day, online', schedule: { days: EVERY_DAY },
+    limits: 'Online orders only.',
+    howToClaim: 'Enter your birth year at checkout.',
+    claimSteps: ['Shop online.', 'Enter your birth year at checkout.'],
+    participation: 'all', nationwide: true, category: 'local',
+    sourceUrl: 'https://example.com/evergreen-catalog', sourceCheckedAt: '2026-11-26',
     askScript: '',
   },
 ];

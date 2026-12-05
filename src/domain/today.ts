@@ -6,6 +6,7 @@ import { eligibility, type Eligibility } from './eligibility';
 import { storeReportedClosed, storeStatus } from './evidence';
 import { milesBetween } from './geo';
 import { isUsableToday, offerAppliesAtStore } from './schedule';
+import { stateForZip } from './zipState';
 import type { AgeBracket, Brand, Category, Membership, Offer, Report, Store, StoreStatus } from './types';
 
 export type DealRow = {
@@ -39,7 +40,9 @@ export function allRows(ctx: DealContext): DealRow[] {
   const center = zipCentroids[ctx.zip];
   const radius = ctx.radiusMiles ?? NEARBY_MILES;
   const rows: DealRow[] = [];
+  const myState = stateForZip(ctx.zip);
   for (const offer of offers) {
+    if (offer.states && (!myState || !offer.states.includes(myState))) continue;
     const elig = eligibility(offer, ctx.bracket, ctx.held);
     if (elig.kind === 'excluded') continue;
     const brand = brandIn(ctx.catalog, offer.brandId)!;
@@ -73,7 +76,7 @@ export function todaySections(ctx: DealContext & { category: Category }) {
   const nearby = rows.filter((r) => r.store && r.offer.category === ctx.category && r.status !== 'disputed');
   const reportedWorking = nearby.filter((r) => r.status === 'reported_working');
   const callToConfirm = nearby.filter((r) => r.status === 'call_to_confirm');
-  const nationwide = rows.filter((r) => !r.store && (ctx.category === 'local' || r.offer.category === ctx.category));
+  const nationwide = rows.filter((r) => !r.store && r.offer.category === ctx.category);
   // Coverage, not today's availability: any nearby store with recent "worked" reports, any day, any category.
   const hasConfirmedNearby = every.some((r) => r.store && r.status === 'reported_working');
   return { reportedWorking, callToConfirm, nationwide, hasConfirmedNearby };

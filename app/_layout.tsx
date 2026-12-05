@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts, AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold } from '@expo-google-fonts/atkinson-hyperlegible';
@@ -12,6 +12,7 @@ import { shopperSupabase } from '../src/lib/supabase';
 import { AppStateProvider } from '../src/state/AppState';
 import { DeviceLocation } from '../src/state/location';
 import { SupabaseNearby } from '../src/state/nearby';
+import { loadResearchOffers, withResearch } from '../src/state/researchOffers';
 import { DeviceProfileStore } from '../src/state/stores';
 import { SupabaseReportsStore } from '../src/state/supabaseReports';
 import { ListingsSourceProvider } from '../src/state/ListingsSource';
@@ -35,9 +36,14 @@ const location = new DeviceLocation();
 
 export default function RootLayout() {
   const [loaded] = useFonts({ AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold, SourceSerif4_600SemiBold });
+  // Hand-checked deals show at once; Adam's published research offers join when they arrive.
+  const [catalog, setCatalog] = useState(NATIONWIDE_CATALOG);
+  useEffect(() => {
+    loadResearchOffers(shopperSupabase as never).then((r) => setCatalog((c) => withResearch(c, r)), () => {});
+  }, []);
   if (!loaded) return null;
   return (
-    <AppStateProvider catalog={NATIONWIDE_CATALOG} profileStore={profileStore} reportsStore={reportsStore} nearby={nearby} location={location}>
+    <AppStateProvider catalog={catalog} profileStore={profileStore} reportsStore={reportsStore} nearby={nearby} location={location}>
       <ListingsSourceProvider repo={listingsRepo}>
         <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ivory } }} />

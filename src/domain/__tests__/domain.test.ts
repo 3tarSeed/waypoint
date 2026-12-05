@@ -92,7 +92,8 @@ describe('todaySections', () => {
     const t = todaySections(ctx('20854'));
     expect(ids(t.reportedWorking)).toContain('o-diner-lunch');
     expect(ids(t.callToConfirm)).toContain('o-hillside-tuesday');
-    expect(ids(t.nationwide)).toEqual(['o-rail-fares']);
+    // Nearby lists only nationwide shops; train fares are under Travel.
+    expect(ids(t.nationwide)).toEqual(['o-catalog-online']);
     expect(t.hasConfirmedNearby).toBe(true);
     const all = [...t.reportedWorking, ...t.callToConfirm, ...t.nationwide];
     expect(all.some((r) => r.offer.id === 'o-cinema-matinee')).toBe(false);

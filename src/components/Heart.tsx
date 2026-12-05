@@ -9,7 +9,7 @@ const HEART = 'M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.2 4.4 2.
 
 /** Place a deal shows under, as the Saved tab will show it. */
 export const placeFor = (row: DealRow) =>
-  row.servesArea ? 'Serves your area' : row.store ? `${row.store.city} · ${row.miles!.toFixed(1)} mi` : row.source === 'business' ? 'Online' : 'Nationwide';
+  row.servesArea ? 'Serves your area' : row.store ? `${row.store.city} · ${row.miles!.toFixed(1)} mi` : row.source === 'business' ? 'Online' : row.offer.placeLabel ?? 'Nationwide';
 
 /** The heart in the corner of a deal: tap to save it to the Saved tab, tap again to remove it. */
 export function FavoriteHeart({ row }: { row: DealRow }) {

@@ -1,7 +1,8 @@
 export type AgeBracket = '50-54' | '55-59' | '60-64' | '65+';
-export type Membership = 'AARP' | 'AAA' | 'Costco' | 'Veteran' | 'Medicare';
+export type Membership = 'AARP' | 'AAA' | 'AMAC' | 'Costco' | 'Veteran' | 'Medicare';
 export type Participation = 'all' | 'named' | 'unknown';
-export type Category = 'local' | 'gas' | 'travel';
+/** local: shops, restaurants, grocers · fun: museums, zoos, movies · services: phone, internet, eyewear, shipping. */
+export type Category = 'local' | 'gas' | 'travel' | 'fun' | 'services';
 export type StoreStatus = 'reported_working' | 'call_to_confirm' | 'disputed';
 export type ReportReason = 'no_discount' | 'wrong_days' | 'store_closed' | 'other';
 
@@ -49,6 +50,12 @@ export interface Offer {
   /** A nationwide deal that moves to the chain's real stores as soon as its store list is loaded. */
   inStoreWhenListed?: boolean;
   category: Category;
+  /** Shown only to people whose ZIP code is in one of these states (a museum, a state-only plan). */
+  states?: string[];
+  /** Where a store-less deal applies, instead of "Nationwide" ("Baltimore, MD", "Florida only"). */
+  placeLabel?: string;
+  /** The company gives no age: the shopper should ask (minAge is 0). */
+  ageUnknown?: boolean;
   sourceUrl: string;
   sourceCheckedAt: string;
   askScript: string;

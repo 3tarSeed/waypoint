@@ -11,7 +11,7 @@ import { WarningIcon } from './Icons';
 export function DealRowItem({ row, last }: { row: Row; last?: boolean }) {
   const router = useRouter();
   const ev = evidenceFor(row);
-  const place = row.servesArea ? 'Serves your area' : row.store ? `${row.store.city} · ${row.miles!.toFixed(1)} mi` : row.source === 'business' ? 'Online' : 'Nationwide';
+  const place = row.servesArea ? 'Serves your area' : row.store ? `${row.store.city} · ${row.miles!.toFixed(1)} mi` : row.source === 'business' ? 'Online' : row.offer.placeLabel ?? 'Nationwide';
   return (
     <Pressable
       testID={`row-${row.offer.id}-${row.store?.id ?? 'online'}`}

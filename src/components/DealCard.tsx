@@ -28,7 +28,7 @@ export function claimLineFor(row: DealRow): string {
 export function DealCard({ row }: { row: DealRow }) {
   const router = useRouter();
   const ev = evidenceFor(row);
-  const place = row.servesArea ? 'Serves your area' : row.store ? `${row.store.city} · ${row.miles!.toFixed(1)} mi` : row.source === 'business' ? 'Online' : 'Nationwide';
+  const place = row.servesArea ? 'Serves your area' : row.store ? `${row.store.city} · ${row.miles!.toFixed(1)} mi` : row.source === 'business' ? 'Online' : row.offer.placeLabel ?? 'Nationwide';
   const who = row.eligibility.kind === 'check' ? row.eligibility.label : whoFor(row.offer);
   const color = ev.tone === 'good' ? colors.green : ev.tone === 'warn' ? colors.warning : colors.muted;
   return (

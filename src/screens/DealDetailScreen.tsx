@@ -98,7 +98,7 @@ function CatalogDetail({ offerId, storeId }: { offerId: string; storeId: string 
             <HeartButton
               on={isFavorite(offer.id, store?.id ?? null)}
               name={brand.name}
-              onPress={() => toggleFavorite({ offerId: offer.id, storeId: store?.id ?? null, savings: offer.savings, business: brand.name, place: store ? store.city : 'Nationwide' })}
+              onPress={() => toggleFavorite({ offerId: offer.id, storeId: store?.id ?? null, savings: offer.savings, business: brand.name, place: store ? store.city : offer.placeLabel ?? 'Nationwide' })}
             />
           </View>
           <Text maxFontSizeMultiplier={2} style={st.brand}>{brand.name}</Text>

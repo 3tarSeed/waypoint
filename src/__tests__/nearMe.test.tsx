@@ -247,6 +247,8 @@ describe('Map', () => {
   it('says that offers with no store are in the list', async () => {
     await show();
     await toMap();
+    // Nearby lists stores; the Shell offers under Gas have no store of their own.
+    await fireEvent.press(screen.getByRole('button', { name: 'Gas' }));
     expect(screen.getByText(/more offers have no store on the map .* Switch to List to see them\./)).toBeTruthy();
     await fireEvent.press(radio('List'));
     expect(screen.getByText('Nationwide offers')).toBeTruthy();

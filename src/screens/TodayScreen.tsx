@@ -18,6 +18,8 @@ const FILTERS: { label: string; value: Category }[] = [
   { label: 'Nearby', value: 'local' },
   { label: 'Gas', value: 'gas' },
   { label: 'Travel', value: 'travel' },
+  { label: 'Things to do', value: 'fun' },
+  { label: 'Phone & more', value: 'services' },
 ];
 const BRACKETS: { label: string; value: AgeBracket }[] = [
   { label: '50–54', value: '50-54' },
@@ -25,7 +27,7 @@ const BRACKETS: { label: string; value: AgeBracket }[] = [
   { label: '60–64', value: '60-64' },
   { label: '65+', value: '65+' },
 ];
-const MEMBERSHIPS: Membership[] = ['AARP', 'AAA'];
+const MEMBERSHIPS: Membership[] = ['AARP', 'AAA', 'AMAC'];
 
 function Pill({ label, selected, onPress }: { label: string; selected: boolean; onPress(): void }) {
   return (
