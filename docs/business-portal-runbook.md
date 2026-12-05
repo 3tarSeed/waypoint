@@ -163,3 +163,14 @@ mobile "Private Test Handyman" serving 20850/20852/20854).
 - Deletion runs in the `delete-account` edge function: removes the caller's listing photos, listings and sign-in;
   their deal reports go with the sign-in. It only ever deletes the signed-in caller. Tested live Dec 4 2026.
 - Contact on all pages: adam@goudatech.com. Operator: GoudaTech. Update the effective date when the text changes.
+
+## Help tab and state benefits
+
+- The Help tab finds the shopper's state from their ZIP code (or they choose it) and always shows the state's office
+  on aging (`src/data/agingAgencies.ts`, from ADvancing States' July 2026 list; Minnesota from the Board on Aging)
+  and the Eldercare Locator (1-800-677-1116). It says "No local providers verified yet." until local providers are added.
+- State benefits come from the private research schema `gda_research_seed` (Adam's reviewed CSVs, never committed to
+  this public repo) through `public.published_state_benefits(state)`, which returns only rows with
+  `publish_status = 'published'`. To publish a reviewed row:
+  `update gda_research_seed.state_benefits set publish_status = 'published' where benefit_id = '…';`
+- Deferrals and assessment freezes carry a plain warning; the screen never says who qualifies.
