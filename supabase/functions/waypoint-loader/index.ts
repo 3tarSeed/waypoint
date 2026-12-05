@@ -290,13 +290,32 @@ async function loadOsm(brand: string, qid: string, brandName: string, min: numbe
   if (qid && !/^Q\d+$/.test(qid)) throw new Error('qid must look like Q12345');
   if (!qid && !/^[\w '&.-]{2,40}$/.test(brandName)) throw new Error('give qid=Q… or a plain brandname=');
   const tag = qid ? `["brand:wikidata"="${qid}"]` : `["brand"="${brandName}"]`;
-  const query = `[out:json][timeout:120];area["ISO3166-1"="US"][admin_level=2]->.us;nwr${tag}["shop"](area.us);out center tags;`;
-  const r = await fetch('https://overpass-api.de/api/interpreter', {
-    method: 'POST', body: new URLSearchParams({ data: query }),
-    headers: { 'User-Agent': 'GoodDealAhead store loader (https://gooddealahead.com; adam@goudatech.com)', Accept: 'application/json' },
-  });
-  if (!r.ok) throw new Error(`OpenStreetMap ${r.status}: ${(await r.text()).slice(0, 200)}`);
-  const { elements } = (await r.json()) as { elements: { type: string; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> }[] };
+  // A box around the lower 48 states: far cheaper for Overpass than a nationwide area lookup.
+  const query = `[out:json][timeout:150];nwr${tag}["shop"](24,-125,50,-66);out center tags;`;
+  // Public Overpass servers come and go; try each until one answers.
+  const servers = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+  const tried: string[] = [];
+  type El = { type: string; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> };
+  let elements: El[] | null = null, server = '';
+  for (const url of servers) {
+    const host = new URL(url).host;
+    try {
+      const res = await fetch(url, {
+        method: 'POST', body: new URLSearchParams({ data: query }),
+        headers: { 'User-Agent': 'GoodDealAhead store loader (https://gooddealahead.com; adam@goudatech.com)', Accept: 'application/json' },
+      });
+      const text = await res.text();
+      if (!res.ok) { tried.push(`${host} ${res.status}`); continue; }
+      // A busy server can answer 200 with an XML error page, or JSON whose "remark" says the query timed out.
+      let body: { elements?: El[]; remark?: string };
+      try { body = JSON.parse(text); } catch { tried.push(`${host} not JSON: ${text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').replace(/^.*?(Error|error)/, '$1').slice(0, 160)}`); continue; }
+      if (!Array.isArray(body.elements) || (body.remark && /error|timed out/i.test(body.remark))) { tried.push(`${host} ${body.remark ?? 'no elements'}`.slice(0, 160)); continue; }
+      elements = body.elements; server = host; break;
+    } catch (e) {
+      tried.push(`${host} ${String(e instanceof Error ? e.message : e).slice(0, 60)}`);
+    }
+  }
+  if (!elements) throw new Error(`OpenStreetMap unreachable: ${tried.join('; ')}`);
   const run = `osm-${new Date().toISOString().slice(0, 10)}`;
   const rows = elements.map((e) => {
     const t = e.tags ?? {};
@@ -317,7 +336,7 @@ async function loadOsm(brand: string, qid: string, brandName: string, min: numbe
   }
   const { error } = await sb.from('chain_stores').delete().eq('brand_id', brand).neq('source_run', run);
   if (error) throw new Error(error.message);
-  return { brand, source: 'openstreetmap', stores: rows.length };
+  return { brand, source: 'openstreetmap', server, stores: rows.length, ...(tried.length ? { tried } : {}) };
 }
 
 Deno.serve(async (req) => {
