@@ -138,3 +138,18 @@ describe('searchDeals', () => {
     expect(searchDeals('  ', ctx('20854'))).toEqual([]);
   });
 });
+
+describe('Monthly discount days (Fred Meyer: first Tuesday; Fry\'s: first Wednesday)', () => {
+  const firstTue = { ...offerById('o-diner-lunch')!, schedule: { days: [2], firstOfMonth: true } };
+  it('is usable on the first Tuesday of the month only', () => {
+    expect(isUsableToday(firstTue, '2026-12-01T12:00:00-08:00', 'OR')).toBe(true); // Tue Dec 1
+    expect(isUsableToday(firstTue, '2026-12-08T12:00:00-08:00', 'OR')).toBe(false); // second Tuesday
+    expect(isUsableToday(firstTue, '2027-01-05T12:00:00-08:00', 'WA')).toBe(true); // Tue Jan 5
+  });
+  it('uses the store\'s own time zone (Arizona, Pacific), not the East Coast', () => {
+    // 10:30 pm Tuesday Dec 1 in Phoenix is already Wednesday Dec 2 in New York.
+    const firstWed = { ...firstTue, schedule: { days: [3], firstOfMonth: true } };
+    expect(isUsableToday(firstWed, '2026-12-02T05:30:00Z', 'AZ')).toBe(false);
+    expect(isUsableToday(firstWed, '2026-12-02T19:00:00Z', 'AZ')).toBe(true);
+  });
+});

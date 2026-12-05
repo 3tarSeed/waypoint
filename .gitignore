@@ -4,3 +4,7 @@ dist/
 .superpowers/
 *.log
 .env*
+
+# Adam's research files: private, never in the public repo
+data/research/
+supabase/seed/research/

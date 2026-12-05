@@ -1,10 +1,14 @@
 // Waypoint reference-data loader (Supabase Edge Function).
 // - job=zips: loads every US ZIP Code Tabulation Area centre from the Census Bureau Gazetteer (public data).
 // - job=list&match=<regex>: lists All the Places spider files whose names match (to find a chain's spider).
+// - job=stores&…&match=<brand name>: only features whose brand is exactly that (for collectors covering several chains).
+// - job=stores&…&skip=fuel,pharmacy: leaves out places with those amenity tags (a grocery's own gas station).
+// - job=brands&spider=<spider file>[&min=]: how a collector file brands its stores (to pick a `match` value).
 // - job=probe&spider=<spider file>: how many stores that spider found in each recent run (from the runs' stats).
 // - job=stores&brand=<our brand id>&spider=<spider file>[&min=<stores>]: loads that chain's US stores from the newest
 //   All the Places run (CC0 data) where the spider found at least `min` stores, looking back up to 6 weekly runs,
 //   reading only that one file out of the run's large zip with HTTP range requests.
+// - job=osm&brand=<our brand id>&qid=<Wikidata id> (or &brandname=<OSM brand tag>)&min=<stores>: that chain's US stores from OpenStreetMap.
 // Callers must send x-loader-key matching private.loader_key (checked by the database; never stored in code).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -90,6 +94,42 @@ async function zipRead(url: string, e: Entry): Promise<string> {
   return await new Response(stream).text();
 }
 
+/**
+ * Streams one zip entry line by line without holding the whole file (All the Places writes one store per line).
+ * Used for big collectors such as kroger_us, which are too large to read in one piece.
+ */
+async function zipLines(url: string, e: Entry, onLine: (line: string) => void): Promise<void> {
+  if (e.comp === 0) return;
+  const head = await range(url, e.local, e.local + 29);
+  const start = e.local + 30 + u16(head, 26) + u16(head, 28);
+  const r = await fetch(url, { headers: { Range: `bytes=${start}-${start + e.comp - 1}` } });
+  if (r.status !== 206 || !r.body) throw new Error(`range ${r.status} for ${url}`);
+  if (e.method !== 8 && e.method !== 0) throw new Error(`zip method ${e.method}`);
+  const raw = e.method === 8 ? r.body.pipeThrough(new DecompressionStream('deflate-raw')) : r.body;
+  const reader = raw.pipeThrough(new TextDecoderStream()).getReader();
+  let buf = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += value;
+    let nl;
+    while ((nl = buf.indexOf('\n')) >= 0) { onLine(buf.slice(0, nl)); buf = buf.slice(nl + 1); }
+  }
+  if (buf) onLine(buf);
+}
+
+/** A store from one line of a collector file, or null for the file's opening and closing lines. */
+function featureFromLine(line: string): Feature | null {
+  const t = line.trim().replace(/,$/, '');
+  if (!t.startsWith('{') || !t.includes('"Feature"')) return null;
+  try {
+    const f = JSON.parse(t) as Feature & { type?: string };
+    return f.type === 'Feature' ? f : null;
+  } catch {
+    return null;
+  }
+}
+
 async function loadZips() {
   const entries = await zipEntries(CENSUS_ZCTA);
   const txt = await zipRead(CENSUS_ZCTA, entries.find((e) => e.name.endsWith('.txt'))!);
@@ -157,24 +197,64 @@ async function probe(spider: string): Promise<(Run & { features: number; errors:
  * A spider's stores from the newest run where it found at least `min` stores: some weeks a spider fails and its
  * file is empty, missing or partial, and a partial list would hide deals from shoppers near the missing stores.
  */
-async function spiderText(spider: string, min: number): Promise<{ run: Run; text: string; skipped: string[] }> {
+async function spiderFeatures(spider: string, min: number, match?: string): Promise<{ run: Run; features: Feature[]; skipped: string[] }> {
   const runs = await probe(spider);
-  const pick = runs.find((r) => r.features >= Math.max(min, 1));
-  if (!pick) {
+  const usable = runs.filter((r) => r.features >= Math.max(min, 1));
+  if (usable.length === 0) {
     const seen = runs.map((r) => `${r.run_id}: ${r.features}`).join(', ');
     throw new Error(`${spider}: no run in the last ${LOOK_BACK} found ${Math.max(min, 1)}+ stores (${seen}); kept the old list`);
   }
-  const entry = (await zipEntries(pick.output_url)).find((e) => e.name.replace(/^.*\//, '') === `${spider}.geojson`);
-  if (!entry) throw new Error(`no ${spider}.geojson in run ${pick.run_id}`);
-  const skipped = runs.slice(0, runs.indexOf(pick)).map((r) => r.run_id);
-  return { run: pick, text: await zipRead(pick.output_url, entry), skipped };
+  const needle = match ? JSON.stringify(match) : null;
+  // A collector covering several chains can succeed overall while one chain's site failed that week, so when a
+  // brand is asked for, keep looking back until a run actually has it.
+  for (const pick of match ? usable : usable.slice(0, 1)) {
+    const entry = (await zipEntries(pick.output_url)).find((e) => e.name.replace(/^.*\//, '') === `${spider}.geojson`);
+    if (!entry) continue;
+    const features: Feature[] = [];
+    await zipLines(pick.output_url, entry, (line) => {
+      if (needle && !line.includes(needle)) return; // cheap skip before parsing other chains' stores
+      const f = featureFromLine(line);
+      if (f && (!match || f.properties.brand === match)) features.push(f);
+    });
+    if (features.length === 0 && !match && entry.comp < 5_000_000) {
+      // A file not written one store per line: read it whole (only small files reach here).
+      features.push(...(JSON.parse(await zipRead(pick.output_url, entry)) as { features: Feature[] }).features);
+    }
+    if (features.length > 0 || !match) {
+      return { run: pick, features, skipped: runs.slice(0, runs.indexOf(pick)).map((r) => r.run_id) };
+    }
+  }
+  throw new Error(`${spider}: no recent run has ${match} stores; kept the old list`);
 }
 
-async function loadStores(brand: string, spider: string, min: number) {
-  const { run, text, skipped } = await spiderText(spider, min);
-  const fc = JSON.parse(text) as { features: Feature[] };
-  const rows = fc.features
+/** What a collector file holds: line count, how its stores are branded, and the start of its first lines. */
+async function brandsIn(spider: string, min: number, runId?: string) {
+  const runs = await probe(spider);
+  const pick = runs.find((r) => (runId ? r.run_id === runId : r.features >= Math.max(min, 1)));
+  if (!pick) throw new Error(`${spider}: no run with ${min}+ stores`);
+  const entry = (await zipEntries(pick.output_url)).find((e) => e.name.replace(/^.*\//, '') === `${spider}.geojson`);
+  if (!entry) throw new Error(`no ${spider}.geojson in run ${pick.run_id}`);
+  let lines = 0, parsed = 0;
+  const first: string[] = [];
+  const brands: Record<string, number> = {};
+  await zipLines(pick.output_url, entry, (line) => {
+    lines++;
+    if (first.length < 3) first.push(line.slice(0, 300));
+    const f = featureFromLine(line);
+    if (!f) return;
+    parsed++;
+    const b = f.properties.brand ?? '(none)';
+    brands[b] = (brands[b] ?? 0) + 1;
+  });
+  return { run: pick.run_id, lines, parsed, brands, first };
+}
+
+async function loadStores(brand: string, spider: string, min: number, match?: string, skip: string[] = []) {
+  const { run, features, skipped } = await spiderFeatures(spider, min, match);
+  const rows = features
     .filter((f) => f.geometry?.type === 'Point' && (f.properties['addr:country'] ?? 'US') === 'US')
+    // Some collectors also list each store's gas station or pharmacy as its own place (skip=fuel,pharmacy).
+    .filter((f) => !skip.includes(f.properties.amenity ?? ''))
     .map((f) => {
       const p = f.properties;
       const [lng, lat] = f.geometry!.coordinates;
@@ -187,7 +267,7 @@ async function loadStores(brand: string, spider: string, min: number) {
       };
     })
     .filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lng) && Math.abs(r.lat) <= 90 && Math.abs(r.lng) <= 180);
-  if (rows.length === 0) throw new Error(`${spider}: no US stores in run ${run.run_id}; kept the old list`);
+  if (rows.length === 0) throw new Error(`${spider}${match ? ` (${match})` : ''}: no US stores in run ${run.run_id}; kept the old list`);
   // Never wipe a chain because one run came back broken: replace only when the new list is a plausible size.
   const { count } = await sb.from('chain_stores').select('id', { count: 'exact', head: true }).eq('brand_id', brand);
   if ((count ?? 0) > 20 && rows.length < (count ?? 0) * 0.6) throw new Error(`${brand}: only ${rows.length} stores vs ${count} before; kept the old list`);
@@ -201,6 +281,45 @@ async function loadStores(brand: string, spider: string, min: number) {
   return { brand, spider, run: run.run_id, stores: unique.length, ...(skipped.length ? { skippedEmptyRuns: skipped } : {}) };
 }
 
+/**
+ * A chain's US stores from OpenStreetMap (© OpenStreetMap contributors, ODbL), found by the chain's Wikidata id.
+ * Used for chains All the Places doesn't collect reliably (Harris Teeter, Weis).
+ */
+async function loadOsm(brand: string, qid: string, brandName: string, min: number) {
+  // By Wikidata id when known (most exact), else by the brand tag mappers use.
+  if (qid && !/^Q\d+$/.test(qid)) throw new Error('qid must look like Q12345');
+  if (!qid && !/^[\w '&.-]{2,40}$/.test(brandName)) throw new Error('give qid=Q… or a plain brandname=');
+  const tag = qid ? `["brand:wikidata"="${qid}"]` : `["brand"="${brandName}"]`;
+  const query = `[out:json][timeout:120];area["ISO3166-1"="US"][admin_level=2]->.us;nwr${tag}["shop"](area.us);out center tags;`;
+  const r = await fetch('https://overpass-api.de/api/interpreter', {
+    method: 'POST', body: new URLSearchParams({ data: query }),
+    headers: { 'User-Agent': 'GoodDealAhead store loader (https://gooddealahead.com; adam@goudatech.com)', Accept: 'application/json' },
+  });
+  if (!r.ok) throw new Error(`OpenStreetMap ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  const { elements } = (await r.json()) as { elements: { type: string; id: number; lat?: number; lon?: number; center?: { lat: number; lon: number }; tags?: Record<string, string> }[] };
+  const run = `osm-${new Date().toISOString().slice(0, 10)}`;
+  const rows = elements.map((e) => {
+    const t = e.tags ?? {};
+    const lat = e.lat ?? e.center?.lat ?? NaN, lng = e.lon ?? e.center?.lon ?? NaN;
+    return {
+      id: `${brand}:osm-${e.type}-${e.id}`, brand_id: brand, name: t.name ?? t.brand ?? brand,
+      street: [t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' '),
+      city: t['addr:city'] ?? '', state: t['addr:state'] ?? '', zip: (t['addr:postcode'] ?? '').slice(0, 5), lat, lng,
+      phone: t.phone ?? t['contact:phone'] ?? '', source: 'openstreetmap', source_run: run,
+    };
+  }).filter((x) => Number.isFinite(x.lat) && Number.isFinite(x.lng));
+  if (rows.length < Math.max(min, 1)) throw new Error(`${brand}: OpenStreetMap has only ${rows.length} stores (want ${min}+); kept the old list`);
+  const { count } = await sb.from('chain_stores').select('id', { count: 'exact', head: true }).eq('brand_id', brand);
+  if ((count ?? 0) > 20 && rows.length < (count ?? 0) * 0.6) throw new Error(`${brand}: only ${rows.length} stores vs ${count} before; kept the old list`);
+  for (let i = 0; i < rows.length; i += 1000) {
+    const { error } = await sb.from('chain_stores').upsert(rows.slice(i, i + 1000), { onConflict: 'id' });
+    if (error) throw new Error(error.message);
+  }
+  const { error } = await sb.from('chain_stores').delete().eq('brand_id', brand).neq('source_run', run);
+  if (error) throw new Error(error.message);
+  return { brand, source: 'openstreetmap', stores: rows.length };
+}
+
 Deno.serve(async (req) => {
   const key = req.headers.get('x-loader-key') ?? '';
   const { data: ok } = await sb.rpc('loader_key_ok', { p_key: key });
@@ -210,7 +329,9 @@ Deno.serve(async (req) => {
     const job = q.get('job');
     if (job === 'zips') return json(await loadZips());
     if (job === 'list') return json(await listSpiders(q.get('match') ?? '^$'));
-    if (job === 'stores') return json(await loadStores(q.get('brand')!, q.get('spider')!, Number(q.get('min') ?? 1) || 1));
+    if (job === 'stores') return json(await loadStores(q.get('brand')!, q.get('spider')!, Number(q.get('min') ?? 1) || 1, q.get('match') ?? undefined, (q.get('skip') ?? '').split(',').filter(Boolean)));
+    if (job === 'brands') return json(await brandsIn(q.get('spider')!, Number(q.get('min') ?? 1) || 1, q.get('run') ?? undefined));
+    if (job === 'osm') return json(await loadOsm(q.get('brand')!, q.get('qid') ?? '', q.get('brandname') ?? '', Number(q.get('min') ?? 1) || 1));
     if (job === 'probe') return json((await probe(q.get('spider')!)).map(({ run_id, features, errors }) => ({ run_id, features, errors })));
     return json({ error: 'unknown job' }, 400);
   } catch (e) {

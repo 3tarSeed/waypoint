@@ -24,9 +24,10 @@ export interface Store {
   phone: string;
 }
 
-/** days: 0=Sun … 6=Sat. startMin/endMin: minutes from local midnight. */
+/** days: 0=Sun … 6=Sat. startMin/endMin: minutes from local midnight. firstOfMonth: only the first such day of the month. */
 export interface Schedule {
   days: number[];
+  firstOfMonth?: boolean;
   startMin?: number;
   endMin?: number;
 }
