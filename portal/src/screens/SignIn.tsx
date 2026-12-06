@@ -25,7 +25,7 @@ export function SignIn({ onSignIn, title = TITLE, intro = INTRO }: { onSignIn: (
       {state === 'sent' && (
         <p className="notice" role="status">We emailed a sign-in link to {email.trim()}. Open it on this device to continue.</p>
       )}
-      {state === 'failed' && <p className="error" role="alert">Couldn't send the sign-in email. Try again in a few minutes.</p>}
+      {state === 'failed' && <p className="error" role="alert">Couldn&apos;t send the sign-in email. Try again in a few minutes.</p>}
       <button className="primary" type="submit" disabled={state === 'sending'}>Continue</button>
     </form>
   );
