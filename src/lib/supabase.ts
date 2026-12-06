@@ -1,6 +1,6 @@
 import 'expo-sqlite/localStorage/install';
 import { AppState } from 'react-native';
-import { createClient, processLock } from '@supabase/supabase-js';
+import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../../shared/listings/supabaseConfig';
 
 /**
@@ -8,7 +8,7 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../../shared/listings/su
  * PublicListingsRest). Sessions persist on the device via expo-sqlite's localStorage, as in Expo's Supabase guide.
  */
 export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-  auth: { storage: localStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false, lock: processLock },
+  auth: { storage: localStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
 });
 
 /**
@@ -18,7 +18,7 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 export const shopperSupabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
     storage: localStorage, storageKey: 'waypoint-shopper-auth', autoRefreshToken: true, persistSession: true,
-    detectSessionInUrl: false, lock: processLock,
+    detectSessionInUrl: false,
   },
 });
 
