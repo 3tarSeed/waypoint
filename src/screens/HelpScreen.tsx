@@ -14,7 +14,7 @@ type Load = { status: 'loading' } | { status: 'ready'; rows: StateBenefit[] } | 
 
 /**
  * The Help tab. Help at home points people to the agencies that run rides, in-home help, respite care and meals
- * (GoodDealAhead never books, takes payment or sends anyone). State benefits lists reviewed programs for the state.
+ * (Waypoint never books, takes payment or sends anyone). State benefits lists reviewed programs for the state.
  */
 export function HelpScreen({ benefits }: { benefits: BenefitsSource }) {
   const { zip } = useAppState();
@@ -110,7 +110,7 @@ function HelpAtHome({ state }: { state: string }) {
         </View>
       </View>
       <Text maxFontSizeMultiplier={2} style={st.note}>
-        GoodDealAhead only points you to providers. It doesn’t book rides, take payments or send caregivers.
+        Waypoint only points you to providers. It doesn’t book rides, take payments or send caregivers.
       </Text>
     </View>
   );

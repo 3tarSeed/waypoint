@@ -86,7 +86,7 @@ describe('Help tab: help at home', () => {
 
   it('says plainly that the app only points to providers', async () => {
     await show();
-    expect(await screen.findByText(/doesn’t book rides, take payments or send caregivers/)).toBeTruthy();
+    expect(await screen.findByText(/^Waypoint only points you to providers\. It doesn’t book rides, take payments or send caregivers/)).toBeTruthy();
   });
 
   it('without a ZIP code it asks for one, or a state', async () => {
