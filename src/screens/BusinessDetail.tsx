@@ -2,6 +2,7 @@ import React from 'react';
 import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { HeartButton } from '../components/Heart';
 import { CheckIcon, InfoIcon, PhoneIcon } from '../components/Icons';
 import { ReportPanel } from '../components/ReportPanel';
 import { Button, s as ui } from '../components/ui';
@@ -19,7 +20,7 @@ const nb = (phone: string) => phone.replace(' ', ' ').replace('-', '‑');
 /** Detail for a business's own listing. Comes-to-you businesses never show their street address. */
 export function BusinessDetail({ listingId, kind }: { listingId: string; kind: 'area' | 'store' | 'online' }) {
   const router = useRouter();
-  const { bracket, held, reports, now } = useAppState();
+  const { bracket, held, reports, now, isFavorite, toggleFavorite } = useAppState();
   const { listings } = useListings();
   const l = listings.find((x) => x.id === listingId);
 
@@ -41,6 +42,9 @@ export function BusinessDetail({ listingId, kind }: { listingId: string; kind: '
   const elig = eligibility(offer, bracket, held);
   const status = storeStatus(offer.id, kind, reports, now);
   const phone = l.phone.trim();
+  // Same key and place wording as the heart on the Today card, so saving here or there is the same favorite.
+  const storeId = kind === 'online' ? null : kind;
+  const place = kind === 'area' ? 'Serves your area' : kind === 'online' ? 'Online' : l.city;
 
   return (
     <SafeAreaView edges={['top']} style={st.safe}>
@@ -53,7 +57,14 @@ export function BusinessDetail({ listingId, kind }: { listingId: string; kind: '
             source={{ uri: photoUrl(SUPABASE_URL, p) }} style={st.photo} resizeMode="cover" />
         ))}
         <View style={{ gap: 4 }}>
-          <Text accessibilityRole="header" maxFontSizeMultiplier={2.5} style={st.h1}>{l.savings}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4 }}>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={2.5} style={[st.h1, { flex: 1 }]}>{l.savings}</Text>
+            <HeartButton
+              on={isFavorite(offer.id, storeId)}
+              name={l.name}
+              onPress={() => toggleFavorite({ offerId: offer.id, storeId, savings: l.savings, business: l.name, place })}
+            />
+          </View>
           <Text maxFontSizeMultiplier={2} style={st.brand}>{l.name}</Text>
           <Text style={ui.body}>{kind === 'area' ? 'Serves your area' : kind === 'online' ? 'Online' : `${l.street}, ${l.city}, ${l.state}`}</Text>
           <Text style={ui.body}>{l.product}</Text>
