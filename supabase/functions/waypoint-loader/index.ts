@@ -302,10 +302,10 @@ async function loadOsm(brand: string, qid: string, brandName: string, min: numbe
     try {
       const res = await fetch(url, {
         method: 'POST', body: new URLSearchParams({ data: query }),
-        headers: { 'User-Agent': 'GoodDealAhead store loader (https://gooddealahead.com; adam@goudatech.com)', Accept: 'application/json' },
+        headers: { 'User-Agent': 'GoodDealAhead-store-loader/1.0 (+https://gooddealahead.com; adam@goudatech.com)', 'Content-Type': 'application/x-www-form-urlencoded' },
       });
       const text = await res.text();
-      if (!res.ok) { tried.push(`${host} ${res.status}`); continue; }
+      if (!res.ok) { tried.push(`${host} ${res.status}: ${text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140)}`); continue; }
       // A busy server can answer 200 with an XML error page, or JSON whose "remark" says the query timed out.
       let body: { elements?: El[]; remark?: string };
       try { body = JSON.parse(text); } catch { tried.push(`${host} not JSON: ${text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').replace(/^.*?(Error|error)/, '$1').slice(0, 160)}`); continue; }
