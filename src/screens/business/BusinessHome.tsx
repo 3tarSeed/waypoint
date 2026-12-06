@@ -37,8 +37,11 @@ export function BusinessHome({ auth, repo, photos, pickPhoto, photoUrl }: { auth
   const guard = (leave: () => void) => () => {
     if (!(dirty && view.name === 'form')) return leave();
     setConfirmLeave(() => leave);
-    scroll.current?.scrollTo({ y: 0, animated: true }); // the question shows at the top; Cancel sits at the bottom
   };
+  // The question shows at the top; Cancel sits at the bottom, so bring the question into view when it's asked.
+  useEffect(() => {
+    if (confirmLeave) scroll.current?.scrollTo({ y: 0, animated: true });
+  }, [confirmLeave]);
   const closeForm = () => { setDirty(false); setView({ name: 'list' }); };
   useEffect(() => {
     const sync = () => {
@@ -127,7 +130,7 @@ function DeleteAccount({ auth, onDeleted }: { auth: BusinessAuth; onDeleted(): v
       {asking && (
         <View style={{ gap: 12 }}>
           <Text accessibilityRole="alert" style={st.errorTitle}>Delete your account?</Text>
-          <Text style={ui.body}>This removes your sign-in, all your listings and their photos. Shoppers will no longer see your deals. This can't be undone.</Text>
+          <Text style={ui.body}>This removes your sign-in, all your listings and their photos. Shoppers will no longer see your deals. This can&apos;t be undone.</Text>
           <Button label="Keep my account" onPress={() => setAsking(false)} />
           <Button label="Yes, delete everything" variant="secondary" disabled={busy} onPress={remove} />
         </View>
@@ -198,7 +201,10 @@ function MyListings({ repo, user, onAdd, onEdit }: {
   // Refreshing the shopper deal list here means a publish, pause, resume or edit shows up for shoppers at once.
   const { refresh: refreshShopperDeals } = useListings();
   const load = useCallback(async () => {
-    try { setListings(await repo.listMine(user.ownerId)); setError(null); setLoadFailed(false); } catch { setError("Couldn't load your listings. Check your connection."); setLoadFailed(true); }
+    await repo.listMine(user.ownerId).then(
+      (mine) => { setListings(mine); setError(null); setLoadFailed(false); },
+      () => { setError("Couldn't load your listings. Check your connection."); setLoadFailed(true); },
+    );
     await refreshShopperDeals();
   }, [repo, user.ownerId, refreshShopperDeals]);
   useEffect(() => { load(); }, [load]);

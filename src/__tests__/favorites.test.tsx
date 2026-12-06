@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 import { SampleAppStateProvider as AppStateProvider } from '../testing/SampleAppState';
 import { TodayScreen } from '../screens/TodayScreen';
 import { SavedScreen } from '../screens/SavedScreen';
+import { DealDetailScreen } from '../screens/DealDetailScreen';
 import { DeviceFavoritesStore, MemoryFavoritesStore, type Favorite } from '../state/stores';
 
 const mockPush = jest.fn();
@@ -108,7 +109,6 @@ describe('Favorites are kept on the phone', () => {
 
 describe('Saving from the deal page', () => {
   it('the deal page has the heart, and saving there shows in Saved', async () => {
-    const { DealDetailScreen } = require('../screens/DealDetailScreen');
     const favs = new MemoryFavoritesStore();
     await render(<AppStateProvider favoritesStore={favs}><DealDetailScreen offerId="o-hillside-tuesday" storeId="s-hillside-potomac" /></AppStateProvider>);
     await fireEvent.press(await screen.findByRole('button', { name: 'Save Hillside Market to favorites' }));

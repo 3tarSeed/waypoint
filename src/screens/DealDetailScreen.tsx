@@ -7,12 +7,11 @@ import { ReportPanel } from '../components/ReportPanel';
 import { BusinessDetail } from './BusinessDetail';
 import { Button, s as ui } from '../components/ui';
 import { brandIn, offerIn, storeIn } from '../domain/catalog';
-import { eligibility } from '../domain/eligibility';
+import { eligibility, whoFor } from '../domain/eligibility';
 import { disputeFor, storeStatus, workedCount } from '../domain/evidence';
 import { isUsableToday, offerAppliesAtStore } from '../domain/schedule';
 import { useAppState } from '../state/AppState';
 import { HeartButton } from '../components/Heart';
-import { whoFor } from '../domain/eligibility';
 import { colors, fonts } from '../theme';
 
 const phone = (p: string) => p.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3');
@@ -61,7 +60,7 @@ function CatalogDetail({ offerId, storeId }: { offerId: string; storeId: string 
         <View style={st.content}>
           <BackLink />
           <Text style={st.h1}>This deal is no longer available</Text>
-          <Text style={ui.body}>It may have ended or moved. Go back to Today to see what's available near you.</Text>
+          <Text style={ui.body}>It may have ended or moved. Go back to Today to see what&apos;s available near you.</Text>
         </View>
       </SafeAreaView>
     );
@@ -155,7 +154,7 @@ function CatalogDetail({ offerId, storeId }: { offerId: string; storeId: string 
           {status === 'call_to_confirm' && (
             <View style={{ gap: 4 }}>
               <Text style={st.evTitle}>Not yet reported at this store</Text>
-              <Text style={ui.body}>Stores sometimes differ from the company's policy. Be the first to tell us how it went.</Text>
+              <Text style={ui.body}>Stores sometimes differ from the company&apos;s policy. Be the first to tell us how it went.</Text>
             </View>
           )}
           <View style={{ gap: 4 }}>

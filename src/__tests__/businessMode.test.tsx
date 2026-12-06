@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Keyboard, Text } from 'react-native';
 import { SignedOutError } from '../../shared/listings/repo';
 import { MemoryListingRepo } from '../../shared/listings/memoryRepo';
 import { SAMPLE_HANDYMAN } from '../../shared/listings/sampleBusinesses';
@@ -8,7 +8,7 @@ import { MemoryPhotoStore } from '../../shared/listings/photos';
 import { BusinessAuthError, SupabaseBusinessAuth, type BusinessAuth } from '../business/auth';
 import { BusinessHome } from '../screens/business/BusinessHome';
 import { SampleAppStateProvider as AppStateProvider } from '../testing/SampleAppState';
-import { ListingsSourceProvider } from '../state/ListingsSource';
+import { ListingsSourceProvider, useListings } from '../state/ListingsSource';
 import { TodayScreen } from '../screens/TodayScreen';
 
 const mockPush = jest.fn();
@@ -389,8 +389,6 @@ describe('Review fixes', () => {
 
 describe('Shoppers see business changes straight away', () => {
   it('publishing, pausing and resuming update the shopper deal list without waiting for the 30-second check', async () => {
-    const { useListings } = require('../state/ListingsSource');
-    const { Text } = require('react-native');
     const Probe = () => <Text testID="shopper-count">{useListings().listings.length}</Text>;
     const repo = new MemoryListingRepo();
     await render(
@@ -467,7 +465,6 @@ describe('Polish: business mode', () => {
   });
 
   it('number keypads get a Done button that closes the keyboard', async () => {
-    const { Keyboard } = require('react-native');
     const dismiss = jest.spyOn(Keyboard, 'dismiss');
     await start();
     await fireEvent.press(await screen.findByRole('button', { name: 'Add a listing' }));

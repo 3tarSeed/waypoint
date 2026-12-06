@@ -74,12 +74,14 @@ export function DealMap({ rows, origin, miles, notOnMap, emptyText }: {
   const storeCount = pins.reduce((n, p) => n + p.stores.length, 0);
   // Android draws a custom pin once, as a picture: let it redraw briefly after it appears or changes, or the
   // letter and the selected colour never show. Then stop, so a crowded map stays smooth.
-  const [redraw, setRedraw] = useState(true);
+  // A new token on every change turns redrawing back on until its timer marks that token settled.
+  const redrawToken = useMemo(() => ({ selectedId, pins }), [selectedId, pins]);
+  const [settled, setSettled] = useState<typeof redrawToken | null>(null);
+  const redraw = settled !== redrawToken;
   useEffect(() => {
-    setRedraw(true);
-    const t = setTimeout(() => setRedraw(false), 800);
+    const t = setTimeout(() => setSettled(redrawToken), 800);
     return () => clearTimeout(t);
-  }, [selectedId, pins]);
+  }, [redrawToken]);
   // Show the whole distance ring, with a little room around it.
   const delta = ((2 * miles) / 69) * 1.15;
   const region = { latitude: origin.lat, longitude: origin.lng, latitudeDelta: delta, longitudeDelta: delta / Math.cos((origin.lat * Math.PI) / 180) };
@@ -126,7 +128,7 @@ export function DealMap({ rows, origin, miles, notOnMap, emptyText }: {
       </MapView>
 
       {pins.length === 0 && <Text style={ui.body}>{emptyText ?? `No stores with deals today within ${miles} miles. Try a wider distance.`}</Text>}
-      {pins.length > 0 && !selected && <Text style={ui.body}>Tap a pin to see that store's deals.</Text>}
+      {pins.length > 0 && !selected && <Text style={ui.body}>Tap a pin to see that store&apos;s deals.</Text>}
 
       {selected && (
         <View testID="map-card" style={st.card} accessibilityLiveRegion="polite">

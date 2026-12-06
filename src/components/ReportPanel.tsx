@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { ReportReason } from '../domain/types';
 import { useAppState } from '../state/AppState';
 import { colors, fonts } from '../theme';
-import { useWindowDimensions } from 'react-native';
 import { scaledIcon } from '../layout';
 import { Button } from './ui';
 

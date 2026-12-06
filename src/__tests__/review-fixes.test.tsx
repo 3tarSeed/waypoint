@@ -1,9 +1,10 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import { SampleAppStateProvider as AppStateProvider } from '../testing/SampleAppState';
 import { TodayScreen } from '../screens/TodayScreen';
 import { DealDetailScreen } from '../screens/DealDetailScreen';
-import { storeStatus } from '../domain/evidence';
+import { latestReports, storeStatus } from '../domain/evidence';
+import { useAppState } from '../state/AppState';
 import { tabBarHeight } from '../layout';
 import { seedReports, NOW } from '../data/sample';
 import type { Report } from '../domain/types';
@@ -122,9 +123,6 @@ describe('dispute persistence (Adam repro)', () => {
   });
 
   it('the app keeps report history; my changed report still counts once', async () => {
-    const { renderHook, act } = require('@testing-library/react-native');
-    const { useAppState } = require('../state/AppState');
-    const { latestReports } = require('../domain/evidence');
     const { result } = await renderHook(() => useAppState(), { wrapper: ({ children }: { children: React.ReactNode }) => <AppStateProvider>{children}</AppStateProvider> });
     await act(async () => { result.current.addReport({ ...CINEMA, outcome: 'didnt', reason: 'other' }); });
     await act(async () => { result.current.addReport({ ...CINEMA, outcome: 'worked' }); });

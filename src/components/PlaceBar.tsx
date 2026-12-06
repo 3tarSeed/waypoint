@@ -4,9 +4,9 @@ import { MILE_CHOICES, useAppState } from '../state/AppState';
 import { colors, fonts } from '../theme';
 import { PinIcon } from './Icons';
 import { Button, s as ui } from './ui';
+import type { DealView } from '../state/stores';
 
 export type { DealView } from '../state/stores';
-import type { DealView } from '../state/stores';
 
 function Choice({ label, selected, onPress, a11y }: { label: string; selected: boolean; onPress(): void; a11y?: string }) {
   return (
@@ -27,7 +27,7 @@ function LocationExplainer({ onContinue, onCancel }: { onContinue(): void; onCan
   return (
     <View style={st.notice}>
       <Text accessibilityRole="header" maxFontSizeMultiplier={2} style={st.noticeTitle}>Use your location?</Text>
-      <Text style={ui.body}>Waypoint uses your location only to find deals near you, while you use the app. It isn't saved or shared.</Text>
+      <Text style={ui.body}>Waypoint uses your location only to find deals near you, while you use the app. It isn&apos;t saved or shared.</Text>
       <Text style={ui.body}>Your phone will ask you to allow it next.</Text>
       <View style={st.row}>
         <Button label="Continue" onPress={onContinue} />
@@ -42,7 +42,7 @@ function LocationExplainer({ onContinue, onCancel }: { onContinue(): void; onCan
  * map, whether they show as a list or a map.
  */
 export function PlaceBar({ view, onView }: { view?: DealView; onView?(v: DealView): void }) {
-  const { zip, setZip, miles, setMiles, nearMe, locationStatus, useMyLocation, useZipInstead } = useAppState();
+  const { zip, setZip, miles, setMiles, nearMe, locationStatus, turnOnMyLocation, useZipInstead } = useAppState();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(zip);
   const [explaining, setExplaining] = useState(false);
@@ -89,7 +89,7 @@ export function PlaceBar({ view, onView }: { view?: DealView; onView?(v: DealVie
       {explaining && (
         <LocationExplainer
           onCancel={() => setExplaining(false)}
-          onContinue={() => { setExplaining(false); useMyLocation(); }}
+          onContinue={() => { setExplaining(false); turnOnMyLocation(); }}
         />
       )}
       {!nearMe && locationStatus === 'denied' && (

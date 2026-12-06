@@ -1,5 +1,6 @@
 import type { Catalog } from '../domain/catalog';
 import type { Brand, Offer, Report, Store } from '../domain/types';
+import { MONTGOMERY_ZIPS } from '../../shared/listings/zips';
 
 /** Fixed "now" for the prototype: Tuesday, Dec 1, 2026, noon Eastern. */
 export const NOW = '2026-12-01T12:00:00-05:00';
@@ -121,8 +122,6 @@ export const seedReports: Report[] = [
   { userId: 'u2', offerId: 'o-cinema-matinee', storeId: 's-cinema-bethesda', outcome: 'didnt', reason: 'no_discount', at: daysAgo(9), trusted: false },
   { userId: 'u6', offerId: 'o-fuel-cents', storeId: 's-fuel-rockville', outcome: 'worked', at: daysAgo(4), trusted: false },
 ];
-
-import { MONTGOMERY_ZIPS } from '../../shared/listings/zips';
 
 export const zipCentroids: Record<string, { lat: number; lng: number }> = {
   ...MONTGOMERY_ZIPS,

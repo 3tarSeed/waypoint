@@ -18,13 +18,13 @@ export function ListingsSourceProvider({ repo, children }: { repo: Repo; childre
   const [listings, setListings] = useState<PublicListing[]>([]);
   const area = useAreaOrigin();
   const lat = area?.origin?.lat, lng = area?.origin?.lng, miles = area?.miles ?? 10, outside = area === null;
-  const refresh = useCallback(async () => {
-    try {
-      if (repo.listingsNear && lat != null && lng != null) setListings(await repo.listingsNear(lat, lng, miles));
-      else if (!repo.listingsNear || outside) setListings(await repo.liveListings());
-    } catch {
-      // Keep showing the last good list if the backend can't be reached.
-    }
+  const refresh = useCallback((): Promise<void> => {
+    const request =
+      repo.listingsNear && lat != null && lng != null ? repo.listingsNear(lat, lng, miles)
+      : !repo.listingsNear || outside ? repo.liveListings()
+      : null;
+    // Keep showing the last good list if the backend can't be reached.
+    return request ? request.then(setListings, () => {}) : Promise.resolve();
   }, [repo, lat, lng, miles, outside]);
   useEffect(() => {
     refresh();

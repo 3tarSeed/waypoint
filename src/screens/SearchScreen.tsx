@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { DealCard } from '../components/DealCard';
 import { DealRowGroup } from '../components/DealRow';
 import { DealMap } from '../components/DealMap';
-import { PlaceBar, type DealView } from '../components/PlaceBar';
+import { PlaceBar } from '../components/PlaceBar';
 import { Button, s as ui } from '../components/ui';
 import { searchDeals } from '../domain/search';
 import { MILE_CHOICES, useAppState } from '../state/AppState';

@@ -32,7 +32,7 @@ export function BusinessDetail({ listingId, kind }: { listingId: string; kind: '
             <Text style={st.backText}>‹ Back</Text>
           </Pressable>
           <Text maxFontSizeMultiplier={2.5} style={st.h1}>This deal is no longer available</Text>
-          <Text style={ui.body}>The business may have paused it. Go back to Today to see what's available near you.</Text>
+          <Text style={ui.body}>The business may have paused it. Go back to Today to see what&apos;s available near you.</Text>
         </View>
       </SafeAreaView>
     );

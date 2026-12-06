@@ -19,11 +19,13 @@ async function seeded() {
   return { repo, bakeryId: bakery.id, handyId: handy.id };
 }
 
-let refreshFn: () => Promise<void> = async () => {};
+const grabbed: { refresh: () => Promise<void> } = { refresh: async () => {} };
 function GrabRefresh() {
-  refreshFn = useListings().refresh;
+  const { refresh } = useListings();
+  React.useEffect(() => { grabbed.refresh = refresh; }, [refresh]);
   return null;
 }
+const refreshFn = () => grabbed.refresh();
 const mount = (repo: MemoryListingRepo, ui: React.ReactElement) =>
   render(
     <AppStateProvider>

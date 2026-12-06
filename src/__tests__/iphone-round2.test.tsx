@@ -5,7 +5,8 @@ import { DealDetailScreen } from '../screens/DealDetailScreen';
 import { SearchScreen } from '../screens/SearchScreen';
 import { TodayScreen } from '../screens/TodayScreen';
 import { TabLabel } from '../components/TabLabel';
-import { scaledIcon } from '../layout';
+import { scaledIcon, tabBarHeight } from '../layout';
+import { Button } from '../components/ui';
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
 const wrap = (ui: React.ReactElement) => render(<AppStateProvider>{ui}</AppStateProvider>);
@@ -64,7 +65,6 @@ describe('iPhone round 2 fixes', () => {
 
 describe('iPhone round 2 re-run', () => {
   it('buttons never grow wider than their row', async () => {
-    const { Button } = require('../components/ui');
     await render(<Button label="Call (301) 555-0101" onPress={() => {}} />);
     const btn = screen.getByRole('button', { name: 'Call (301) 555-0101' });
     const style = Object.assign({}, ...[btn.props.style].flat(Infinity as 1).filter(Boolean));
@@ -82,7 +82,6 @@ describe('phone number wrapping', () => {
 
 describe('button text growth', () => {
   it('button labels grow up to 2x so a phone number fits on screen', async () => {
-    const { Button } = require('../components/ui');
     await render(<Button label="Call" onPress={() => {}} />);
     expect(screen.getByText('Call').props.maxFontSizeMultiplier).toBe(2);
   });
@@ -100,7 +99,6 @@ describe('large-text hierarchy', () => {
     expect(screen.getByText('10% off lunch').props.maxFontSizeMultiplier).toBe(2.5);
   });
   it('tab bar height follows a 2x-capped label', () => {
-    const { tabBarHeight } = require('../layout');
     expect(tabBarHeight(3.1, 0)).toBe(tabBarHeight(2, 0));
     expect(tabBarHeight(2, 0)).toBeGreaterThanOrEqual(15 * 2 * 1.3 + 24);
   });

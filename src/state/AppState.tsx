@@ -30,7 +30,7 @@ type AppStateValue = {
   /** What happened the last time the phone's location was asked for. */
   locationStatus: LocationStatus;
   /** Asks for the phone's location (showing the phone's prompt if needed) and, if given, switches to it. */
-  useMyLocation(): Promise<LocationStatus>;
+  turnOnMyLocation(): Promise<LocationStatus>;
   /** Back to measuring from the ZIP code. */
   useZipInstead(): void;
   /** The point distances are measured from, once known. */
@@ -76,24 +76,31 @@ const placeKey = (p: Place | null, miles: number) =>
 /** Loads the place's centre, its ZIP and the chains' stores within the distance whenever the place or distance changes. */
 function useArea(place: Place | null, miles: number, catalog: Catalog, source: NearbySource) {
   const key = placeKey(place, miles);
-  const [area, setArea] = useState<{ key: string; status: AreaStatus; centre: Centre | null; zip: string | null; stores: Store[] }>(
-    { key: '', status: 'loading', centre: null, zip: null, stores: [] },
-  );
   const [attempt, setAttempt] = useState(0);
   const brandIds = useMemo(() => [...new Set(catalog.offers.filter((o) => !o.nationwide).map((o) => o.brandId))], [catalog]);
+  // Each place, distance, source, chain list or retry is a new request. The area remembers which request it
+  // answers, so a newer one reads as loading (a ready area stays ready while it refreshes).
+  const request = useMemo(() => ({ key, source, brandIds, attempt }), [key, source, brandIds, attempt]);
+  const [area, setArea] = useState<{ key: string; request: typeof request | null; status: AreaStatus; centre: Centre | null; zip: string | null; stores: Store[] }>(
+    { key: '', request: null, status: 'loading', centre: null, zip: null, stores: [] },
+  );
   useEffect(() => {
     if (!place) return;
     let live = true;
-    setArea((a) => (a.key === key ? { ...a, status: a.status === 'ready' ? 'ready' : 'loading' } : { key, status: 'loading', centre: null, zip: null, stores: [] }));
-    source.load(place, miles, brandIds).then(
-      (r) => { if (live) setArea({ key, status: r.centre ? 'ready' : 'unknown', centre: r.centre, zip: r.zip, stores: r.stores }); },
-      () => { if (live) setArea((a) => ({ ...a, key, status: a.key === key && a.status === 'ready' ? 'ready' : 'error' })); },
+    request.source.load(place, miles, request.brandIds).then(
+      (r) => { if (live) setArea({ key, request, status: r.centre ? 'ready' : 'unknown', centre: r.centre, zip: r.zip, stores: r.stores }); },
+      () => {
+        if (live) setArea((a) => (a.key === key
+          ? { ...a, request, status: a.status === 'ready' ? 'ready' : 'error' }
+          : { key, request, status: 'error', centre: null, zip: null, stores: [] }));
+      },
     );
     return () => { live = false; };
-    // `place` is captured through `key`, which changes whenever it does.
+    // `place` and `miles` are captured through `key` (in `request`), which changes whenever they do.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, source, brandIds, attempt]);
+  }, [request]);
   const current = area.key === key;
+  const status: AreaStatus = !current ? 'loading' : area.request !== request && area.status !== 'ready' ? 'loading' : area.status;
   const zip = current ? area.zip : null;
   const merged = useMemo<Catalog>(() => {
     if (!current || !area.centre || !zip) return catalog;
@@ -108,7 +115,7 @@ function useArea(place: Place | null, miles: number, catalog: Catalog, source: N
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
   return {
     catalog: merged, zip, origin: current ? area.centre : null,
-    status: current ? area.status : ('loading' as AreaStatus), retry,
+    status, retry,
   };
 }
 
@@ -219,7 +226,7 @@ export function AppStateProvider({ children, catalog, profileStore, reportsStore
     readLocation(false);
   }, [ready, profile.nearMe, readLocation]);
 
-  const useMyLocation = useCallback(async () => {
+  const turnOnMyLocation = useCallback(async () => {
     askedAtStart.current = true; // this reading counts as the one for this time the app is open
     const r = await readLocation(true);
     if (r === 'on') update((p) => ({ ...p, nearMe: true }));
@@ -246,11 +253,11 @@ export function AppStateProvider({ children, catalog, profileStore, reportsStore
 
   const value = useMemo(() => ({
     ready, needsSetup: !profile.zip || !profile.bracket,
-    zip: (nearMe ? area.zip : null) ?? profile.zip ?? '', setZip, miles, setMiles, dealView: profile.dealView ?? 'list', setDealView, favorites, isFavorite, toggleFavorite, nearMe, locationStatus, useMyLocation, useZipInstead,
+    zip: (nearMe ? area.zip : null) ?? profile.zip ?? '', setZip, miles, setMiles, dealView: profile.dealView ?? 'list', setDealView, favorites, isFavorite, toggleFavorite, nearMe, locationStatus, turnOnMyLocation, useZipInstead,
     origin: area.origin,
     bracket: profile.bracket ?? '65+', setBracket, held: profile.held, toggleMembership,
     reports, addReport, undoReport, refreshReports, now, catalog: area.catalog, areaStatus: area.status, retryArea: area.retry,
-  }), [ready, profile, setZip, miles, setMiles, setDealView, favorites, isFavorite, toggleFavorite, nearMe, locationStatus, useMyLocation, useZipInstead, setBracket, toggleMembership,
+  }), [ready, profile, setZip, miles, setMiles, setDealView, favorites, isFavorite, toggleFavorite, nearMe, locationStatus, turnOnMyLocation, useZipInstead, setBracket, toggleMembership,
     reports, addReport, undoReport, refreshReports, now, area]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

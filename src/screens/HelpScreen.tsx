@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, SectionHeading, Wordmark, s as ui } from '../components/ui';
@@ -117,18 +117,20 @@ function HelpAtHome({ state }: { state: string }) {
 }
 
 function Benefits({ state, source }: { state: string; source: BenefitsSource }) {
-  const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt((a) => a + 1), []);
+  // Each state, source or retry is a new request; until its answer arrives the section shows loading.
+  const request = useMemo(() => ({ source, state, attempt }), [source, state, attempt]);
+  const [answer, setAnswer] = useState<{ request: typeof request; load: Load } | null>(null);
+  const load: Load = answer?.request === request ? answer.load : { status: 'loading' };
   useEffect(() => {
     let live = true;
-    setLoad({ status: 'loading' });
-    source.forState(state).then(
-      (rows) => live && setLoad({ status: 'ready', rows }),
-      () => live && setLoad({ status: 'error' }),
+    request.source.forState(request.state).then(
+      (rows) => live && setAnswer({ request, load: { status: 'ready', rows } }),
+      () => live && setAnswer({ request, load: { status: 'error' } }),
     );
     return () => { live = false; };
-  }, [source, state, attempt]);
+  }, [request]);
 
   return (
     <View style={{ gap: 12 }}>

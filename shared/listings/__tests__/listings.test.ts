@@ -1,8 +1,7 @@
-import { parseZips } from '../zips';
+import { MONTGOMERY_ZIPS, parseZips } from '../zips';
 import { validateListing } from '../validate';
 import { runAutoChecks } from '../checks';
 import { visibleToZip } from '../visibility';
-import { MONTGOMERY_ZIPS } from '../zips';
 import { toPublic, type BusinessListing, type ListingInput } from '../types';
 
 export const handymanInput: ListingInput = {

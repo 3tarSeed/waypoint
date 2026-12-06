@@ -1,11 +1,12 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Linking, Text } from 'react-native';
 import { MemoryListingRepo } from '../../shared/listings/memoryRepo';
 import { SAMPLE_BAKERY } from '../../shared/listings/sampleBusinesses';
 import { MONTGOMERY_ZIPS } from '../../shared/listings/zips';
 import { EMPTY_CATALOG } from '../domain/catalog';
 import { TodayScreen } from '../screens/TodayScreen';
-import { AppStateProvider } from '../state/AppState';
+import { AppStateProvider, useAppState } from '../state/AppState';
 import { ListingsSourceProvider } from '../state/ListingsSource';
 import { DeviceProfileStore, MemoryProfileStore, MemoryReportsStore, type Profile } from '../state/stores';
 
@@ -70,8 +71,6 @@ describe('Launch-ready shopper app', () => {
   it('uses the real date and time when no fixed time is given, and keeps it current', async () => {
     jest.useFakeTimers({ now: new Date('2027-03-03T15:00:00Z'), doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
     try {
-      const { Text } = require('react-native');
-      const { useAppState } = require('../state/AppState');
       const Clock = () => <Text testID="now">{useAppState().now}</Text>;
       await render(
         <AppStateProvider catalog={EMPTY_CATALOG} profileStore={new MemoryProfileStore()} reportsStore={new MemoryReportsStore()}>
@@ -79,7 +78,6 @@ describe('Launch-ready shopper app', () => {
         </AppStateProvider>,
       );
       expect(screen.getByTestId('now').props.children).toBe('2027-03-03T15:00:00.000Z');
-      const { act } = require('@testing-library/react-native');
       await act(async () => { jest.advanceTimersByTime(60_000); });
       expect(screen.getByTestId('now').props.children).toBe('2027-03-03T15:01:00.000Z');
     } finally {
@@ -115,8 +113,7 @@ describe('Saved details on the phone', () => {
 
 describe('Privacy policy and terms inside the app', () => {
   it('the first-time setup and the deal list both link to the policy pages', async () => {
-    const { Linking } = require('react-native');
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await launch();
     await fireEvent.press(await screen.findByRole('link', { name: 'Privacy policy' }));
     expect(open).toHaveBeenLastCalledWith('https://gooddealahead.com/privacy');

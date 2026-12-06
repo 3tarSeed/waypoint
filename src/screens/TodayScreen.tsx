@@ -211,7 +211,7 @@ function Deals() {
         {showEmpty && (
           <View style={st.notice}>
             <Text accessibilityRole="header" maxFontSizeMultiplier={2} style={st.noticeTitle}>
-              We haven't confirmed any nearby deals yet.
+              We haven&apos;t confirmed any nearby deals yet.
             </Text>
             <Text style={ui.body}>{emptyText}</Text>
           </View>
