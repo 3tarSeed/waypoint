@@ -14,7 +14,7 @@ label, legend { font-weight: 700; }
 input[type=text], input[type=tel], input[type=email], input[type=number], textarea {
   width: 100%; min-height: 3rem; font: inherit; color: var(--navy); padding: .6rem .8rem; border: 1.5px solid var(--navy); border-radius: .7rem; background: #fff; }
 .choice { display: flex; align-items: center; gap: .6rem; min-height: 3rem; font-weight: 400; }
-.choice input { width: 1.4rem; height: 1.4rem; }
+.choice input { width: 1.4rem; height: 1.4rem; flex-shrink: 0; }
 .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
 button { font: 700 1.05rem 'Atkinson Hyperlegible', sans-serif; min-height: 3rem; padding: .5rem 1.2rem; border-radius: 1.5rem; cursor: pointer; max-width: 100%; }
 .primary { background: var(--green); color: #fff; border: 0; }
@@ -29,8 +29,10 @@ button:disabled { opacity: .5; }
 
 .notice { background: #e8f0eb; color: #216347; border-radius: 0.5rem; padding: 0.75rem 1rem; font-weight: 600; }
 
-.required::after { content: ' *'; color: var(--warn); font-weight: 700; }
+.required::after { content: '\00a0*'; color: var(--warn); font-weight: 700; }
 input:user-invalid, textarea:user-invalid { border-color: var(--warn); box-shadow: 0 0 0 2px rgba(160, 50, 30, 0.25); }
+/* When the browser jumps to a field (an empty required one on Publish, or Tab), keep its label and example in view. */
+input, textarea, fieldset { scroll-margin-top: 7rem; }
 
 /* Listing photos */
 .label { font-weight: 700; margin: 0; }

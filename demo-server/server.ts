@@ -39,9 +39,13 @@ export function startDemoServer(port: number): Promise<Server & { close(): Promi
       if (req.method === 'POST' && m && !m[2]) return send(200, await repo.update(owner, m[1], (await readBody(req)) as never));
       if (req.method === 'POST' && m && m[2]) return send(200, await repo[m[2] as 'publish' | 'pause' | 'resume'](owner, m[1]));
       if (req.method === 'GET') {
+        // Serve like Netlify does in production: a folder's index.html (/privacy, /terms), and any other page
+        // address without a file extension (/delete-account) gets the portal app, which picks the page itself.
         const rel = normalize(url.pathname === '/' ? '/index.html' : url.pathname).replace(/^(\.\.[/\\])+/, '');
-        const file = join(PORTAL_DIST, rel);
-        if (file.startsWith(PORTAL_DIST) && existsSync(file) && statSync(file).isFile()) {
+        const asked = join(PORTAL_DIST, rel);
+        const candidates = [asked, join(asked, 'index.html'), ...(extname(rel) ? [] : [join(PORTAL_DIST, 'index.html')])];
+        const file = candidates.find((f) => f.startsWith(PORTAL_DIST) && existsSync(f) && statSync(f).isFile());
+        if (file) {
           res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
           createReadStream(file).pipe(res);
           return;
