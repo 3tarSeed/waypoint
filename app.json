@@ -48,6 +48,15 @@
             "extraProguardRules": "# WorkManager (pulled in by a library) opens its Room database by class name. The stricter code shrinker in\n# newer Android build tools removes or renames it, and the app closes at start. Keep them whole.\n-keep class androidx.work.** { *; }\n-keep class * extends androidx.room.RoomDatabase { *; }"
           }
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#F27F5E"
+        }
       ]
     ],
     "scheme": "waypoint",
