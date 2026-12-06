@@ -18,6 +18,7 @@ export function Privacy() {
         <li>your age range</li>
         <li>the memberships you pick, such as AARP or AAA</li>
         <li>your distance and "near me" settings</li>
+        <li>the deals you save with the heart</li>
       </ul>
       <p>To show nearby deals, the app sends your ZIP code, or your approximate location, to our server. It asks for nearby stores and offers and gets an answer back. We don't save that information with anything that identifies you.</p>
 
@@ -56,7 +57,7 @@ export function Privacy() {
 
       <h2>Deleting your information</h2>
       <ul>
-        <li><strong>Shoppers:</strong> deleting Waypoint from your phone removes your ZIP code, age range and memberships. To delete your reports, email us and we'll remove them.</li>
+        <li><strong>Shoppers:</strong> deleting Waypoint from your phone removes your ZIP code, age range, memberships and saved deals. To delete your reports, email us and we'll remove them.</li>
         <li><strong>Businesses:</strong> you can delete your account and listings in the app (Waypoint for Businesses, then Delete my account) or at <a href="/delete-account">gooddealahead.com/delete-account</a>. Deleting removes your email address, listings and photos right away; copies in our backups are gone within 30 days.</li>
       </ul>
       <p>We keep shoppers' reports until you ask us to delete them, or until we remove them as out of date.</p>

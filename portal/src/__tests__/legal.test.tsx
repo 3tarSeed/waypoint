@@ -18,6 +18,12 @@ describe('Policy pages Google Play links to', () => {
     expect(screen.queryByLabelText('Email')).toBeNull();
   });
 
+  it('the privacy policy says saved favorites stay on the phone', () => {
+    show('/privacy');
+    expect(screen.getByText('the deals you save with the heart')).toBeTruthy();
+    expect(screen.getByText(/removes your ZIP code, age range, memberships and saved deals/)).toBeTruthy();
+  });
+
   it('gooddealahead.com/terms shows the terms of service', () => {
     show('/terms');
     expect(screen.getByRole('heading', { name: 'Waypoint Terms of Service' })).toBeTruthy();
