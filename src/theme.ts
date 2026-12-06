@@ -19,3 +19,9 @@ export const fonts = {
   bold: 'AtkinsonHyperlegible_700Bold',
   serif: 'SourceSerif4_600SemiBold',
 };
+
+/**
+ * For every screen's ScrollView. Android doesn't clip a scroll view's content to its own edges by default, so
+ * scrolled text showed through the see-through status bar above the safe area. iOS already clips.
+ */
+export const clipScroll = { overflow: 'hidden' } as const;

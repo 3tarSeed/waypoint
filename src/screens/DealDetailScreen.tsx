@@ -12,7 +12,7 @@ import { disputeFor, storeStatus, workedCount } from '../domain/evidence';
 import { isUsableToday, offerAppliesAtStore } from '../domain/schedule';
 import { useAppState } from '../state/AppState';
 import { HeartButton } from '../components/Heart';
-import { colors, fonts } from '../theme';
+import { clipScroll, colors, fonts } from '../theme';
 
 const phone = (p: string) => p.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3');
 const people = (n: number) => (n === 1 ? '1 person' : `${n} people`);
@@ -78,7 +78,7 @@ function CatalogDetail({ offerId, storeId }: { offerId: string; storeId: string 
 
   return (
     <SafeAreaView edges={['top']} style={st.safe}>
-      <ScrollView contentContainerStyle={st.content}>
+      <ScrollView style={clipScroll} contentContainerStyle={st.content}>
         <BackLink />
 
         {status === 'disputed' && (

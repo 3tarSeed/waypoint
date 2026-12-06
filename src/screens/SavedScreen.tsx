@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { HeartButton } from '../components/Heart';
 import { Wordmark, s as ui } from '../components/ui';
 import { useAppState } from '../state/AppState';
-import { colors, fonts } from '../theme';
+import { clipScroll, colors, fonts } from '../theme';
 
 /** The Saved tab: deals the shopper saved with the heart, newest first. Kept on this phone only. */
 export function SavedScreen() {
@@ -14,7 +14,7 @@ export function SavedScreen() {
   const list = [...favorites].sort((a, b) => b.savedAt.localeCompare(a.savedAt));
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ivory }}>
-      <ScrollView contentContainerStyle={st.content}>
+      <ScrollView style={clipScroll} contentContainerStyle={st.content}>
         <Wordmark />
         <Text accessibilityRole="header" maxFontSizeMultiplier={2} style={st.h1}>Saved deals</Text>
         {list.length === 0 && <Text style={ui.body}>Tap the heart on any deal to save it here.</Text>}
