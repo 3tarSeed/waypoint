@@ -28,6 +28,7 @@ const brands: Brand[] = [
   { id: 'frys', name: "Fry's Food Stores", keywords: ['grocery', 'groceries', 'supermarket', 'food'] },
   { id: 'newseasons', name: 'New Seasons Market', keywords: ['grocery', 'groceries', 'supermarket', 'food'] },
   { id: 'walgreens', name: 'Walgreens', keywords: ['grocery', 'drugstore', 'pharmacy', 'health', 'beauty'] },
+  { id: 'weis', name: 'Weis Markets', keywords: ['grocery', 'groceries', 'supermarket', 'food'] },
 ];
 
 const offers: Offer[] = [
@@ -189,6 +190,16 @@ const offers: Offer[] = [
     participation: 'all', nationwide: false, category: 'local',
     sourceUrl: 'https://www.walgreens.com/Seniorday', sourceCheckedAt: '2026-12-05',
     askScript: 'Can I get the 20% Seniors Day discount?',
+  },
+  {
+    id: 'weis-tuesday', brandId: 'weis', savings: '10% off Weis brand products', minAge: 60, memberships: [],
+    when: 'Tuesdays, in stores', schedule: { days: [2] },
+    limits: 'Participating Weis brand products only. You need a free Weis Rewards Card, and the discount must be linked to it first.',
+    howToClaim: 'Have the service desk link the discount to your Weis Rewards Card, then use the card on Tuesdays.',
+    claimSteps: ['Get a free Weis Rewards Card if you don’t have one.', 'Bring a valid ID and your card to the customer service desk once. They link the 60+ discount to your card.', 'Shop on a Tuesday and scan your card.'],
+    participation: 'all', nationwide: false, category: 'local',
+    sourceUrl: 'https://www.weismarkets.com/about-weis-rewards', sourceCheckedAt: '2026-12-06',
+    askScript: 'Is the 60+ Tuesday discount linked to my Weis Rewards Card?',
   },
 ];
 

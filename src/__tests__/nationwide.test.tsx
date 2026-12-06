@@ -52,7 +52,7 @@ describe('Real nationwide deals', () => {
   it('every deal names a real company, links its official page, and says when it was checked', () => {
     for (const o of NATIONWIDE_CATALOG.offers) {
       expect(brandIn(NATIONWIDE_CATALOG, o.brandId)).toBeTruthy();
-      expect(o.sourceUrl).toMatch(/^https:\/\/(www\.)?(kohls|rossstores|michaels|dennys|amctheatres|amtrak|nps|choicehotels|aarp|acg\.aaa|harristeeter|fredmeyer|frysfood|newseasonsmarket|walgreens)\.(com|gov|org)\//);
+      expect(o.sourceUrl).toMatch(/^https:\/\/(www\.)?(kohls|rossstores|michaels|dennys|amctheatres|amtrak|nps|choicehotels|aarp|acg\.aaa|harristeeter|fredmeyer|frysfood|newseasonsmarket|walgreens|weismarkets)\.(com|gov|org)\//);
       expect(o.sourceCheckedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       // Every deal is for older customers, or (no age limit) for members of a club Waypoint asks about.
       if (o.minAge > 0) expect(o.minAge).toBeGreaterThanOrEqual(50); else expect(o.memberships.length).toBeGreaterThan(0);
@@ -64,14 +64,14 @@ describe('Real nationwide deals', () => {
 
   it('in-store deals belong to real stores; travel and Michaels stay nationwide', () => {
     const inStore = NATIONWIDE_CATALOG.offers.filter((o) => !o.nationwide).map((o) => o.id);
-    expect(inStore).toEqual(['kohls-wednesday', 'ross-tuesday', 'dennys-55-menu', 'amc-senior-ticket', 'harristeeter-thursday', 'fredmeyer-first-tuesday', 'frys-first-wednesday', 'newseasons-wednesday', 'walgreens-seniors-day']);
+    expect(inStore).toEqual(['kohls-wednesday', 'ross-tuesday', 'dennys-55-menu', 'amc-senior-ticket', 'harristeeter-thursday', 'fredmeyer-first-tuesday', 'frys-first-wednesday', 'newseasons-wednesday', 'walgreens-seniors-day', 'weis-tuesday']);
   });
 
   it('asks for stores within 10 miles of the shopper, for the in-store chains only', async () => {
     const nearby = new FakeNearby();
     await show(<TodayScreen />, TUESDAY, ME, nearby);
     await screen.findByText(/Rockville · /);
-    expect(nearby.calls[0]).toEqual({ zip: '20854', miles: 10, brandIds: ['kohls', 'ross', 'dennys', 'amc', 'harristeeter', 'fredmeyer', 'frys', 'newseasons', 'walgreens'] });
+    expect(nearby.calls[0]).toEqual({ zip: '20854', miles: 10, brandIds: ['kohls', 'ross', 'dennys', 'amc', 'harristeeter', 'fredmeyer', 'frys', 'newseasons', 'walgreens', 'weis'] });
   });
 
   it('day-specific deals show only on their day, at the nearby store', async () => {
@@ -194,6 +194,7 @@ describe('Grocery and drugstore days', () => {
       store('harristeeter:1', 'harristeeter', '9811 Potomac Woods Plaza', 'Potomac', 39.04, -77.2),
       store('ross:9', 'ross', '100 Main St', 'Potomac', 39.03, -77.21),
       store('walgreens:1', 'walgreens', '200 Main St', 'Potomac', 39.031, -77.212),
+      store('weis:1', 'weis', '300 Main St', 'Potomac', 39.033, -77.213),
     ],
   };
   const WEST: Area = {
@@ -243,6 +244,19 @@ describe('Grocery and drugstore days', () => {
     expect(screen.queryByTestId('card-newseasons-wednesday-newseasons:1')).toBeNull();
   });
 
+  it('Weis: 10% on Weis brand products on Tuesdays for 60+, not on Thursdays', async () => {
+    await show(<TodayScreen />, TUESDAY, { ...ME, ...cards }, new Grocers(NEAR_GROCERS));
+    expect(await screen.findByTestId('card-weis-tuesday-weis:1')).toBeTruthy();
+    await show(<TodayScreen />, THURSDAY, { ...ME, ...cards }, new Grocers(NEAR_GROCERS));
+    await screen.findByTestId('card-harristeeter-thursday-harristeeter:1');
+    expect(screen.queryByTestId('card-weis-tuesday-weis:1')).toBeNull();
+  });
+
+  it('Weis says to link the discount at the service desk first', async () => {
+    await show(<DealDetailScreen offerId="weis-tuesday" storeId="weis:1" />, TUESDAY, ME, new Grocers(NEAR_GROCERS));
+    expect((await screen.findAllByText(/service desk/i)).length).toBeGreaterThan(0);
+  });
+
   it("Fry's: first Wednesday, by Arizona time", async () => {
     await show(<TodayScreen />, FIRST_WEDNESDAY, { ...ME, zip: '85004', ...cards }, new Grocers(ARIZONA));
     expect(await screen.findByTestId('card-frys-first-wednesday-frys:1')).toBeTruthy();
@@ -254,7 +268,7 @@ describe('Grocery and drugstore days', () => {
   });
 
   it('grocery stores are found by the word "grocery"', () => {
-    for (const id of ['harristeeter', 'fredmeyer', 'frys', 'newseasons', 'walgreens']) {
+    for (const id of ['harristeeter', 'fredmeyer', 'frys', 'newseasons', 'walgreens', 'weis']) {
       expect(brandIn(NATIONWIDE_CATALOG, id)?.keywords).toContain('grocery');
     }
   });
