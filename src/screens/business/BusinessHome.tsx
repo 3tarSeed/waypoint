@@ -17,7 +17,7 @@ import { PolicyLinks } from '../../components/PolicyLinks';
 import { useListings } from '../../state/ListingsSource';
 import type { PhotoStore } from '../../../shared/listings/photos';
 import { PhotosField } from './PhotosField';
-import { clipScroll, colors, fonts } from '../../theme';
+import { clipScroll, colors, fonts, readableWidth } from '../../theme';
 
 type View_ = { name: 'list' } | { name: 'form'; editing?: BusinessListing };
 
@@ -62,7 +62,7 @@ export function BusinessHome({ auth, repo, photos, pickPhoto, photoUrl }: { auth
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ivory }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView style={clipScroll} ref={scroll} contentContainerStyle={st.content} keyboardShouldPersistTaps="handled">
+        <ScrollView style={clipScroll} ref={scroll} contentContainerStyle={[st.content, readableWidth]} keyboardShouldPersistTaps="handled">
           <View style={st.topRow}>
             <Pressable accessibilityRole="button" onPress={guard(goBack)} style={st.link}>
               <Text maxFontSizeMultiplier={2} style={st.linkText}>Back to deals</Text>

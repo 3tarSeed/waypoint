@@ -6,7 +6,7 @@ import { AGING_AGENCIES, ELDERCARE_LOCATOR } from '../data/agingAgencies';
 import { STATE_NAMES, stateForZip } from '../domain/zipState';
 import { housingLine, kindLine, type BenefitsSource, type StateBenefit } from '../state/benefits';
 import { useAppState } from '../state/AppState';
-import { clipScroll, colors, fonts } from '../theme';
+import { clipScroll, colors, fonts, readableWidth } from '../theme';
 
 const SERVICES = ['Rides', 'In-home help', 'Respite care', 'Meal delivery'] as const;
 
@@ -25,7 +25,7 @@ export function HelpScreen({ benefits }: { benefits: BenefitsSource }) {
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ivory }}>
-      <ScrollView style={clipScroll} contentContainerStyle={st.content}>
+      <ScrollView style={clipScroll} contentContainerStyle={[st.content, readableWidth]}>
         <Wordmark />
         <Text accessibilityRole="header" maxFontSizeMultiplier={2} style={st.h1}>
           {state ? `Help in ${STATE_NAMES[state]}` : 'Help near you'}

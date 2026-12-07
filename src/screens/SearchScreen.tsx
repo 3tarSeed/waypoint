@@ -9,7 +9,7 @@ import { Button, s as ui } from '../components/ui';
 import { searchDeals } from '../domain/search';
 import { MILE_CHOICES, useAppState } from '../state/AppState';
 import { useListings } from '../state/ListingsSource';
-import { clipScroll, colors, fonts } from '../theme';
+import { clipScroll, colors, fonts, readableWidth } from '../theme';
 
 export function SearchScreen() {
   const { zip, bracket, held, reports, now, catalog, miles, setMiles, nearMe, origin, dealView: view, setDealView: setView } = useAppState();
@@ -22,7 +22,7 @@ export function SearchScreen() {
   const wider = MILE_CHOICES.find((m) => m > miles);
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ivory }}>
-      <ScrollView style={clipScroll} contentContainerStyle={st.content} keyboardShouldPersistTaps="handled">
+      <ScrollView style={clipScroll} contentContainerStyle={[st.content, readableWidth]} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" maxFontSizeMultiplier={2} style={st.h1}>Search</Text>
         <TextInput
           accessibilityLabel="Search deals"

@@ -25,3 +25,6 @@ export const fonts = {
  * scrolled text showed through the see-through status bar above the safe area. iOS already clips.
  */
 export const clipScroll = { overflow: 'hidden' } as const;
+
+/** For every screen's content: on an iPad, keep it to a comfortable reading width, centered. Phones are narrower. */
+export const readableWidth = { width: '100%', maxWidth: 720, alignSelf: 'center' } as const;

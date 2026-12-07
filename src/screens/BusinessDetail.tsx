@@ -13,7 +13,7 @@ import { eligibility } from '../domain/eligibility';
 import { storeStatus } from '../domain/evidence';
 import { useAppState } from '../state/AppState';
 import { useListings } from '../state/ListingsSource';
-import { clipScroll, colors, fonts } from '../theme';
+import { clipScroll, colors, fonts, readableWidth } from '../theme';
 
 const nb = (phone: string) => phone.replace(' ', ' ').replace('-', '‑');
 
@@ -48,7 +48,7 @@ export function BusinessDetail({ listingId, kind }: { listingId: string; kind: '
 
   return (
     <SafeAreaView edges={['top']} style={st.safe}>
-      <ScrollView style={clipScroll} contentContainerStyle={st.content}>
+      <ScrollView style={clipScroll} contentContainerStyle={[st.content, readableWidth]}>
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={st.back}>
           <Text style={st.backText}>‹ Back</Text>
         </Pressable>

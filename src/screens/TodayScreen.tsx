@@ -12,7 +12,7 @@ import { todaySections, type DealRow } from '../domain/today';
 import type { AgeBracket, Category, Membership } from '../domain/types';
 import { useAppState } from '../state/AppState';
 import { useListings } from '../state/ListingsSource';
-import { clipScroll, colors, fonts } from '../theme';
+import { clipScroll, colors, fonts, readableWidth } from '../theme';
 
 const FILTERS: { label: string; value: Category }[] = [
   { label: 'Nearby', value: 'local' },
@@ -140,7 +140,7 @@ export function TodayScreen() {
   if (needsSetup) {
     return (
       <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ivory }}>
-        <ScrollView style={clipScroll} contentContainerStyle={st.content} keyboardShouldPersistTaps="handled">
+        <ScrollView style={clipScroll} contentContainerStyle={[st.content, readableWidth]} keyboardShouldPersistTaps="handled">
           <Wordmark />
           <Welcome />
         </ScrollView>
@@ -197,7 +197,7 @@ function Deals() {
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.ivory }}>
-      <ScrollView style={clipScroll} testID="today-scroll" contentContainerStyle={st.content} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} />}>
+      <ScrollView style={clipScroll} testID="today-scroll" contentContainerStyle={[st.content, readableWidth]} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} />}>
         <Wordmark />
         <PlaceBar view={view} onView={setView} />
         <View style={st.pills}>
